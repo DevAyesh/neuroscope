@@ -34,17 +34,17 @@ export default function Home() {
 
   if (!mounted) {
     return (
-      <main className="h-screen w-screen overflow-hidden flex flex-col bg-[#111215] font-mono text-zinc-400 items-center justify-center text-xs">
-        <div className="flex items-center space-x-2">
-          <div className="w-3.5 h-3.5 border-2 border-zinc-600 border-t-zinc-200 rounded-full animate-spin" />
-          <span className="tracking-wider">INITIALIZING NEUROSCOPE KERNEL...</span>
+      <main className="h-screen w-screen overflow-hidden flex flex-col bg-[#141415] font-sans text-[#a1a1a6] items-center justify-center text-sm">
+        <div className="flex items-center gap-3">
+          <div className="w-4 h-4 border-2 border-white/15 border-t-[#ededed] rounded-full animate-spin" />
+          <span>Initializing NeuroScope</span>
         </div>
       </main>
     );
   }
 
   return (
-    <main className="h-screen w-screen overflow-hidden flex flex-col bg-[#111215] font-mono text-zinc-200">
+    <main className="h-screen w-screen overflow-hidden flex flex-col bg-[#141415] font-sans text-[#ededed]">
       <Suspense fallback={null}>
         <UrlSyncWrapper />
       </Suspense>
@@ -55,22 +55,22 @@ export default function Home() {
       {/* Learning Guide & Outcomes Modal */}
       <LearningOutcomesModal />
 
-      {/* First-Visit Welcome & Persistent Help Overlay */}
+      {/* First-Visit Welcome & Help Overlay */}
       <WelcomeOverlay />
 
-      {/* 1. Top IDE Control Bar */}
+      {/* 1. Top Control Bar */}
       <TopControlBar />
 
       {/* 2. Main Middle Workspace */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 flex overflow-hidden relative min-h-0">
         {/* Left Control Sidebar */}
         <ControlSidebar />
 
         {/* Center Main Viewport: HTML5 Canvas */}
-        <section className="flex-1 relative overflow-hidden flex flex-col">
+        <section className="flex-1 relative overflow-hidden flex flex-col min-w-0">
           <NetworkCanvas />
 
-          {/* Floating Neuron Inspector Modal / Overlay */}
+          {/* Floating Neuron Inspector Overlay */}
           <NeuronInspector />
         </section>
       </div>

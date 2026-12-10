@@ -1,14 +1,25 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;0,700;1,400&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --bg-primary: #111215;
-  --bg-panel: #18191c;
-  --bg-panel-light: #1f2024;
-  --border-color: #2a2b30;
+  --bg-well: #0f0f10;
+  --bg-page: #141415;
+  --bg-panel: #19191b;
+  --bg-raised: #232325;
+  --bg-hover: #2b2b2e;
+  --border-hairline: rgba(237, 237, 237, 0.08);
+  --border-strong: rgba(237, 237, 237, 0.16);
+  --ink-primary: #ededed;
+  --ink-secondary: #a1a1a6;
+  --ink-muted: #85858b;
+  --accent-amber: #e5a00d;
+  --semantic-positive: #4cc38a;
+  --semantic-negative: #e5484d;
+  --semantic-series: #5b9bd5;
+  --ease-instrument: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 * {
@@ -16,35 +27,64 @@
 }
 
 body {
-  background-color: var(--bg-primary);
-  color: #e4e4e7;
-  font-family: 'JetBrains Mono', monospace;
+  background-color: var(--bg-page);
+  color: var(--ink-primary);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
   overflow: hidden;
   user-select: none;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
 }
 
-/* Custom ImGui / Industrial Scrollbar */
+/* Keyboard focus ring */
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 1.5px solid var(--accent-amber);
+  outline-offset: 1px;
+}
+
+/* Signature engraved keycap */
+.keycap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background-color: var(--bg-page);
+  border: 1px solid rgba(237, 237, 237, 0.12);
+  box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.45);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ink-secondary);
+}
+
+/* Quiet graphite scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #111215;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #2a2b30;
-  border-radius: 2px;
+  background: rgba(237, 237, 237, 0.12);
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #3a3b40;
+  background: rgba(237, 237, 237, 0.22);
 }
 
-/* Range input styling */
+/* Calibrated range slider */
 input[type="range"] {
   -webkit-appearance: none;
-  background: #2a2b30;
+  appearance: none;
+  background: rgba(237, 237, 237, 0.12);
   height: 4px;
-  border-radius: 2px;
+  border-radius: 4px;
   outline: none;
 }
 
@@ -53,34 +93,27 @@ input[type="range"]::-webkit-slider-thumb {
   appearance: none;
   width: 12px;
   height: 12px;
-  border-radius: 2px;
-  background: #3b82f6;
+  border-radius: 6px;
+  background: var(--ink-primary);
+  border: 1px solid rgba(0, 0, 0, 0.4);
   cursor: pointer;
-  box-shadow: none;
-  transition: transform 0.1s ease;
+  transition: background-color 150ms var(--ease-instrument);
 }
 
 input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.1);
+  background: #ffffff;
 }
 
-/* Custom C++ ImGui style window panel */
-.imgui-panel {
-  background: #18191c;
-  border: 1px solid #2a2b30;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+input[type="range"]::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--ink-primary);
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  cursor: pointer;
 }
 
-.imgui-header {
-  background: #1f2024;
-  border-bottom: 1px solid #2a2b30;
-  padding: 6px 12px;
-  font-size: 11px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: #8e9299;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* Toned native checkbox */
+input[type="checkbox"] {
+  accent-color: var(--accent-amber);
 }
-

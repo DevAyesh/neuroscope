@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'NeuroScope | C++ / Linux Neural Network Debugger & Visualizer',
+  title: 'NeuroScope — Neural Network Visual Debugger',
   description:
-    'Interactive 60 FPS real-time neural network sandbox and educational math visualizer with genuine forward/backpropagation, live oscilloscopes, and C++ ImGui aesthetics.',
+    'Client-side real-time neural network debugger and educational math laboratory with forward propagation, analytical backpropagation, and live oscilloscopes.',
 };
 
 export default function RootLayout({
@@ -14,7 +14,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className="bg-[#111215] text-[#e4e4e7] antialiased h-screen w-screen overflow-hidden">
+      <body className="bg-[#141415] text-[#ededed] font-sans antialiased h-screen w-screen overflow-hidden">
         {children}
       </body>
     </html>
