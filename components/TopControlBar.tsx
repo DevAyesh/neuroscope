@@ -8,20 +8,21 @@ import {
   Pause,
   SkipForward,
   RotateCcw,
-  Sparkles,
+  Shuffle,
   Share2,
   Check,
   Flame,
-  Zap,
   Activity,
-  Layers,
-  Sliders,
   ChevronDown,
   Volume2,
   VolumeX,
   GraduationCap,
   BookOpen,
   Undo2,
+  MoreHorizontal,
+  Download,
+  Upload,
+  HelpCircle,
 } from 'lucide-react';
 
 export default function TopControlBar() {
@@ -57,7 +58,6 @@ export default function TopControlBar() {
   const [copied, setCopied] = useState(false);
   const [presetDropdownOpen, setPresetDropdownOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [isFirstTime, setIsFirstTime] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close more dropdown on outside click or Escape key
@@ -106,21 +106,10 @@ export default function TopControlBar() {
     };
   }, [presetDropdownOpen]);
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      try {
-        const completed = localStorage.getItem('neuroscope_tour_completed');
-        if (!completed) {
-          setIsFirstTime(true);
-        }
-      } catch (_) {}
-    }
-  }, []);
-
   // Global Keyboard shortcuts: Space = Play/Pause, S = Step, R = Reset, J = Jitter, U = Undo kill
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLSelectElement) {
         return;
       }
       if (e.code === 'Space') {
@@ -152,64 +141,73 @@ export default function TopControlBar() {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(url);
       setCopied(true);
-      addLog('info', 'Configuration URL copied to clipboard & address bar.');
+      addLog('info', 'Configuration URL copied to clipboard and address bar.');
       setTimeout(() => setCopied(false), 2000);
+    }
+  };
+
+  const handleOpenWelcome = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('neuroscope:open-welcome'));
     }
   };
 
   const currentPreset = PRESET_SCENARIOS.find((p) => p.id === currentPresetId) || PRESET_SCENARIOS[0];
 
+  const optimizerLabels: Record<OptimizerType, string> = {
+    sgd: 'SGD',
+    momentum: 'Momentum',
+    adam: 'Adam',
+  };
+
   return (
-    <header className="h-11 bg-[#18191c] border-b border-[#2a2b30] flex items-center justify-between px-2 sm:px-3 z-40 relative select-none w-full">
-      {/* Left: Brand & Preset Selector */}
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        {/* Brand */}
-        <div className="flex items-center space-x-1.5 shrink-0">
-          <div className="w-5 h-5 rounded-[2px] bg-[#2a2b30] flex items-center justify-center border border-[#3a3b40]">
-            <Activity className="w-3 h-3 text-zinc-300" />
+    <header className="h-12 bg-[#19191b] border-b border-white/[0.08] flex items-center justify-between px-3 sm:px-4 z-40 relative select-none w-full shrink-0">
+      {/* Left: Brand, Scenario Selector & Learning Navigation */}
+      <div className="flex items-center gap-2 shrink-0 min-w-0">
+        {/* Flat Wordmark + Instrument Glyph */}
+        <div className="flex items-center gap-2 shrink-0 pr-1">
+          <div className="w-7 h-7 rounded-[6px] bg-[#232325] border border-white/[0.08] flex items-center justify-center">
+            <Activity className="w-4 h-4 text-[#e5a00d]" strokeWidth={1.5} />
           </div>
-          <div className="flex items-center">
-            <span className="font-bold tracking-tight text-zinc-100 font-mono text-xs">
-              NEURO<span className="text-zinc-400">SCOPE</span>
-            </span>
-            <span className="hidden sm:inline ml-1 px-1 py-0.2 text-[8px] bg-[#111215] text-zinc-400 rounded-[2px] font-mono border border-[#2a2b30]">
-              v1.0
-            </span>
-          </div>
+          <span className="font-sans font-semibold text-[15px] leading-none text-[#ededed]">
+            NeuroScope
+          </span>
         </div>
 
-        <div className="h-3.5 w-px bg-[#2a2b30] hidden md:block" />
+        <div className="h-4 w-px bg-white/[0.08] hidden md:block" />
 
-        {/* Preset Selector Dropdown / Pills */}
+        {/* Scenario Preset Selector */}
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setPresetDropdownOpen(!presetDropdownOpen)}
             aria-haspopup="listbox"
             aria-expanded={presetDropdownOpen}
-            className={`flex items-center space-x-1 px-1.5 py-1 rounded-[2px] bg-[#1f2024] hover:bg-[#25272c] border ${
+            className={`h-8 flex items-center gap-2 px-3 rounded-[8px] border text-[13px] font-medium transition-colors duration-150 ease-instrument ${
               presetDropdownOpen
-                ? 'border-[#3a3b40] text-zinc-100 bg-[#25272c]'
-                : 'border-[#2a2b30] text-zinc-200'
-            } text-xs font-mono transition-colors shadow-none`}
+                ? 'bg-[#2b2b2e] border-white/[0.16] text-[#ededed]'
+                : 'bg-[#232325] hover:bg-[#2b2b2e] border-white/[0.08] text-[#ededed]'
+            }`}
           >
-            <span className="text-zinc-400 font-semibold hidden xl:inline">[PRESET]</span>
-            <span className="truncate max-w-[90px] sm:max-w-[120px] md:max-w-[140px] xl:max-w-[170px]">{currentPreset.title}</span>
+            <span className="truncate max-w-[110px] sm:max-w-[160px] xl:max-w-[210px]">
+              {currentPreset.title}
+            </span>
             <ChevronDown
-              className={`w-3 h-3 text-zinc-400 shrink-0 transition-transform duration-200 ${
-                presetDropdownOpen ? 'rotate-180 text-zinc-200' : ''
+              className={`w-4 h-4 text-[#85858b] shrink-0 transition-transform duration-150 ease-instrument ${
+                presetDropdownOpen ? 'rotate-180 text-[#ededed]' : ''
               }`}
+              strokeWidth={1.5}
             />
           </button>
 
           {presetDropdownOpen && (
             <div
               role="listbox"
-              aria-label="Educational Scenarios"
-              className="absolute left-0 top-full mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-2rem)] bg-[#18191c] border border-[#2a2b30] rounded-[2px] shadow-2xl p-1 z-50 font-mono text-xs max-h-[calc(100vh-4rem)] overflow-y-auto"
+              aria-label="Training scenarios"
+              className="absolute left-0 top-full mt-2 w-80 max-w-[calc(100vw-2rem)] bg-[#19191b] border border-white/[0.12] rounded-[12px] shadow-[0_16px_40px_rgba(0,0,0,0.55)] p-2 z-50 max-h-[calc(100vh-5rem)] overflow-y-auto"
             >
-              <div className="px-2 py-1 text-[10px] text-zinc-500 uppercase border-b border-[#2a2b30] mb-1 flex items-center justify-between">
-                <span>Select Educational Scenario</span>
-                <span className="text-[9px] text-zinc-400 font-normal">ESC to close</span>
+              <div className="px-2 py-1.5 mb-1 flex items-center justify-between border-b border-white/[0.08]">
+                <span className="text-[12px] font-medium text-[#a1a1a6]">Scenarios</span>
+                <kbd className="keycap">Esc</kbd>
               </div>
               <div className="space-y-1">
                 {PRESET_SCENARIOS.map((preset) => {
@@ -223,28 +221,28 @@ export default function TopControlBar() {
                         selectPreset(preset.id);
                         setPresetDropdownOpen(false);
                       }}
-                      className={`w-full text-left p-2 rounded-[2px] transition-colors flex flex-col space-y-1 ${
+                      className={`w-full text-left px-3 py-2 rounded-[8px] transition-colors duration-150 ease-instrument flex flex-col gap-0.5 border ${
                         isSelected
-                          ? 'bg-[#25272c] border border-[#3a3b40] text-zinc-100'
-                          : 'hover:bg-[#1f2024] text-zinc-300 border border-transparent'
+                          ? 'bg-[#232325] border-white/[0.12] text-[#ededed]'
+                          : 'border-transparent hover:bg-[#232325]/60 text-[#a1a1a6] hover:text-[#ededed]'
                       }`}
                     >
-                      <div className="flex items-center justify-between gap-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          {isSelected ? (
-                            <Check className="w-3 h-3 text-zinc-200 shrink-0" />
-                          ) : (
-                            <div className="w-3 h-3 shrink-0" />
-                          )}
-                          <span className="font-semibold text-xs truncate">{preset.title}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="w-4 h-4 flex items-center justify-center shrink-0">
+                            {isSelected && (
+                              <Check className="w-3.5 h-3.5 text-[#e5a00d]" strokeWidth={1.75} />
+                            )}
+                          </span>
+                          <span className="font-medium text-[13px] truncate">{preset.title}</span>
                         </div>
-                        <span
-                          className={`text-[9px] px-1.5 py-0.5 rounded-[2px] border shrink-0 ${preset.badgeColor}`}
-                        >
-                          {preset.badge}
+                        <span className="text-[11px] font-mono text-[#85858b] shrink-0">
+                          {preset.topology.join('·')}
                         </span>
                       </div>
-                      <span className="text-[10px] text-zinc-400 truncate pl-[18px]">{preset.subtitle}</span>
+                      <span className="text-[12px] text-[#85858b] truncate pl-6">
+                        {preset.subtitle}
+                      </span>
                     </button>
                   );
                 })}
@@ -253,116 +251,114 @@ export default function TopControlBar() {
           )}
         </div>
 
-        {/* Interactive Lesson Button */}
+        {/* Lesson & Guide Links */}
         <button
-          onClick={() => {
-            setIsFirstTime(false);
-            startTour();
-          }}
-          title="Start 5-Step Interactive Guided Lesson"
-          className={`flex items-center space-x-1 px-1.5 py-1 rounded-[2px] font-mono text-xs font-semibold border transition-all ${
+          onClick={() => startTour()}
+          title="Start 5-step guided lesson"
+          className={`h-8 flex items-center gap-2 px-2.5 rounded-[8px] text-[13px] font-medium border transition-colors duration-150 ease-instrument ${
             isTourOpen
-              ? 'bg-[#25272c] text-zinc-100 border-[#3a3b40]'
-              : 'bg-[#1f2024] hover:bg-[#25272c] text-zinc-300 hover:text-white border-[#2a2b30]'
+              ? 'bg-[#232325] text-[#ededed] border-white/[0.12]'
+              : 'border-transparent text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325]'
           }`}
         >
-          <GraduationCap className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span className="text-[11px] hidden md:inline">LESSON</span>
+          <GraduationCap className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
+          <span className="hidden md:inline">Lesson</span>
         </button>
 
-        {/* Learning Guide & Pedagogical Outcomes Modal Trigger */}
         <button
           onClick={openLearningGuide}
-          title="Open Learning Guide & Pedagogical Outcomes"
-          aria-label="Open Learning Guide & Pedagogical Outcomes"
-          className="flex items-center space-x-1 px-1.5 py-1 rounded-[2px] font-mono text-xs font-semibold bg-[#1f2024] hover:bg-[#25272c] text-zinc-300 hover:text-white border border-[#2a2b30] transition-all"
+          title="Open learning guide"
+          aria-label="Open learning guide"
+          className="h-8 flex items-center gap-2 px-2.5 rounded-[8px] text-[13px] font-medium border border-transparent text-[#a1a1a6] hover:text-[#ededed] hover:bg-[#232325] transition-colors duration-150 ease-instrument"
         >
-          <BookOpen className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
-          <span className="text-[11px] hidden md:inline">GUIDE</span>
+          <BookOpen className="w-4 h-4 text-[#85858b] shrink-0" strokeWidth={1.5} />
+          <span className="hidden md:inline">Guide</span>
         </button>
       </div>
 
-      {/* Center: Playback & Step Controls */}
-      <div className="flex items-center gap-1 shrink-0">
+      {/* Center: Playback & Intervention Controls */}
+      <div className="flex items-center gap-1.5 shrink-0">
         <button
           onClick={togglePlay}
-          title={isPlaying ? 'Pause Simulation (Space)' : 'Start Simulation (Space)'}
-          className={`flex items-center space-x-1 px-2.5 py-1 rounded-[2px] font-mono text-xs font-bold transition-all ${
+          title={isPlaying ? 'Pause simulation (Space)' : 'Start training (Space)'}
+          className={`h-8 flex items-center gap-2 px-3 rounded-[8px] text-[13px] font-medium transition-colors duration-150 ease-instrument active:scale-[0.98] ${
             isPlaying
-              ? 'bg-[#25272c] text-amber-300 border border-amber-500/40 hover:bg-[#2e3036]'
-              : 'bg-blue-600 text-white border border-blue-500 hover:bg-blue-500'
+              ? 'bg-[#232325] text-[#ededed] border border-white/[0.14] hover:bg-[#2b2b2e] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+              : 'bg-[#ededed] text-[#141415] border border-transparent hover:bg-white'
           }`}
         >
           {isPlaying ? (
             <>
-              <Pause className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">PAUSE</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#e5a00d] shrink-0" />
+              <Pause className="w-3.5 h-3.5 text-[#ededed]" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Pause</span>
             </>
           ) : (
             <>
-              <Play className="w-3.5 h-3.5 fill-current" />
-              <span className="hidden sm:inline">TRAIN</span>
+              <Play className="w-3.5 h-3.5 fill-current" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Train</span>
             </>
           )}
         </button>
 
         <button
           onClick={stepOnce}
-          title="Step Forward 1 Epoch (S)"
-          className="p-1 sm:px-1.5 sm:py-1 bg-[#1f2024] hover:bg-[#25272c] text-zinc-200 hover:text-white border border-[#2a2b30] rounded-[2px] font-mono text-xs flex items-center space-x-1 transition-colors"
+          title="Step forward 1 epoch (S)"
+          className="h-8 px-2.5 bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] border border-white/[0.08] rounded-[8px] text-[13px] font-medium flex items-center gap-2 transition-colors duration-150 ease-instrument active:scale-[0.98]"
         >
-          <SkipForward className="w-3.5 h-3.5" />
-          <span className="hidden lg:inline">STEP (S)</span>
+          <SkipForward className="w-4 h-4 text-[#a1a1a6]" strokeWidth={1.5} />
+          <span className="hidden lg:inline">Step</span>
+          <kbd className="keycap hidden lg:inline-flex">S</kbd>
         </button>
 
         <button
           onClick={resetWeights}
-          title="Reset Weights & Biases (R)"
-          className="p-1 sm:px-1.5 sm:py-1 bg-[#1f2024] hover:bg-[#25272c] text-zinc-200 hover:text-white border border-[#2a2b30] rounded-[2px] font-mono text-xs flex items-center space-x-1 transition-colors"
+          title="Reset weights and biases (R)"
+          className="h-8 px-2.5 bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] border border-white/[0.08] rounded-[8px] text-[13px] font-medium flex items-center gap-2 transition-colors duration-150 ease-instrument active:scale-[0.98]"
         >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span className="hidden lg:inline">RESET (R)</span>
+          <RotateCcw className="w-4 h-4 text-[#a1a1a6]" strokeWidth={1.5} />
+          <span className="hidden lg:inline">Reset</span>
+          <kbd className="keycap hidden lg:inline-flex">R</kbd>
         </button>
 
         <button
           onClick={perturbWeights}
-          title="Perturb Weights / Jitter (J)"
-          className="p-1 sm:px-1.5 sm:py-1 bg-[#1f2024] hover:bg-[#25272c] text-zinc-200 hover:text-white border border-[#2a2b30] rounded-[2px] font-mono text-xs flex items-center space-x-1 transition-colors"
+          title="Perturb weights with noise (J)"
+          className="h-8 px-2.5 bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] border border-white/[0.08] rounded-[8px] text-[13px] font-medium flex items-center gap-2 transition-colors duration-150 ease-instrument active:scale-[0.98]"
         >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span className="hidden 2xl:inline">JITTER (J)</span>
+          <Shuffle className="w-4 h-4 text-[#a1a1a6]" strokeWidth={1.5} />
+          <span className="hidden 2xl:inline">Jitter</span>
+          <kbd className="keycap hidden 2xl:inline-flex">J</kbd>
         </button>
 
-        {/* Undo Kill Action Button (visible when killed neurons exist) */}
         {killedNeuronsHistory.length > 0 && (
           <button
             onClick={undoLastKill}
-            title="Undo Last Killed Neuron (U)"
-            className="flex items-center space-x-1 px-1.5 py-1 bg-[#1f2024] hover:bg-[#25272c] border border-amber-500/60 text-amber-300 rounded-[2px] font-mono text-xs transition-colors"
+            title="Restore last severed neuron (U)"
+            className="h-8 flex items-center gap-1.5 px-2.5 bg-[#232325] hover:bg-[#2b2b2e] border border-[#e5a00d]/40 text-[#e5a00d] rounded-[8px] text-[13px] font-medium transition-colors duration-150 ease-instrument"
           >
-            <Undo2 className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">UNDO KILL</span>
+            <Undo2 className="w-4 h-4" strokeWidth={1.5} />
+            <span className="hidden sm:inline">Undo kill</span>
           </button>
         )}
 
-        {/* Dying ReLU quick fix button (ONLY shown when dead neurons exist per Requirement 13) */}
         {deadNeurons > 0 && (
           <button
             onClick={reviveDyingNeurons}
-            title={`Revive ${deadNeurons} Dead Neurons using Leaky ReLU`}
-            className="flex items-center space-x-1 px-1.5 py-1 bg-[#1f2024] hover:bg-[#25272c] border border-red-500/60 text-red-300 rounded-[2px] font-mono text-xs transition-colors animate-pulse"
+            title={`Revive ${deadNeurons} dead neurons with Leaky ReLU`}
+            className="h-8 flex items-center gap-1.5 px-2.5 bg-[#e5484d]/15 hover:bg-[#e5484d]/25 border border-[#e5484d]/40 text-[#e5484d] rounded-[8px] text-[13px] font-medium transition-colors duration-150 ease-instrument"
           >
-            <Flame className="w-3.5 h-3.5 text-red-400" />
-            <span className="hidden sm:inline">REVIVE ({deadNeurons})</span>
+            <Flame className="w-4 h-4" strokeWidth={1.5} />
+            <span className="hidden sm:inline font-mono tabular-nums">Revive ({deadNeurons})</span>
           </button>
         )}
       </div>
 
-      {/* Right: Hyperparameters & Share */}
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        {/* Learning Rate Slider (visible on wide 2xl screens, also available in sidebar) */}
-        <div className="hidden 2xl:flex items-center space-x-1 bg-[#1f2024] px-1.5 py-0.5 rounded-[2px] border border-[#2a2b30]">
-          <span className="text-[10px] font-mono text-zinc-400">LR:</span>
+      {/* Right: Quick Hyperparameters, Audio, Help & More */}
+      <div className="flex items-center gap-1.5 shrink-0">
+        {/* Learning Rate Slider (2xl screens; also in sidebar) */}
+        <div className="hidden 2xl:flex items-center gap-2 h-8 bg-[#232325] px-2.5 rounded-[8px] border border-white/[0.08]">
+          <span className="text-[12px] text-[#85858b]">LR</span>
           <input
             type="range"
             min="0.0001"
@@ -370,107 +366,118 @@ export default function TopControlBar() {
             step="0.0005"
             value={learningRate}
             onChange={(e) => setLearningRate(parseFloat(e.target.value))}
-            className="w-14 cursor-pointer"
+            className="w-16 cursor-pointer"
           />
-          <span className="text-[10px] font-mono text-zinc-200 font-bold w-10 text-right">
+          <span className="text-[12px] font-mono tabular-nums text-[#ededed] w-12 text-right">
             {learningRate.toFixed(4)}
           </span>
         </div>
 
         {/* Activation Selector */}
-        <div className="flex items-center space-x-1 bg-[#1f2024] px-1.5 py-1 rounded-[2px] border border-[#2a2b30] shrink-0">
-          <span className="text-[10px] font-mono text-zinc-400">ACT:</span>
+        <div className="h-8 flex items-center gap-1.5 bg-[#232325] px-2.5 rounded-[8px] border border-white/[0.08] shrink-0">
+          <span className="text-[12px] text-[#85858b] hidden sm:inline">Activation</span>
           <select
             value={hiddenActivation}
             onChange={(e) => setHiddenActivation(e.target.value as ActivationType)}
-            className="bg-transparent text-zinc-200 font-mono text-xs outline-none cursor-pointer"
+            aria-label="Hidden activation function"
+            className="bg-transparent text-[#ededed] text-[13px] font-medium outline-none cursor-pointer"
           >
-            <option value="relu" className="bg-[#18191c]">ReLU</option>
-            <option value="leaky_relu" className="bg-[#18191c]">Leaky ReLU</option>
-            <option value="sigmoid" className="bg-[#18191c]">Sigmoid</option>
-            <option value="tanh" className="bg-[#18191c]">Tanh</option>
-            <option value="linear" className="bg-[#18191c]">Linear</option>
+            <option value="relu" className="bg-[#19191b] text-[#ededed]">ReLU</option>
+            <option value="leaky_relu" className="bg-[#19191b] text-[#ededed]">Leaky ReLU</option>
+            <option value="sigmoid" className="bg-[#19191b] text-[#ededed]">Sigmoid</option>
+            <option value="tanh" className="bg-[#19191b] text-[#ededed]">Tanh</option>
+            <option value="linear" className="bg-[#19191b] text-[#ededed]">Linear</option>
           </select>
         </div>
 
-        {/* Optimizer Toggle */}
-        <div className="hidden 2xl:flex items-center space-x-1 bg-[#1f2024] px-1.5 py-1 rounded-[2px] border border-[#2a2b30] shrink-0">
-          <span className="text-[10px] font-mono text-zinc-400">OPT:</span>
+        {/* Optimizer Segmented Toggle (2xl screens) */}
+        <div className="hidden 2xl:flex items-center gap-0.5 h-8 bg-[#141415] p-0.5 rounded-[8px] border border-white/[0.08] shrink-0">
           {(['sgd', 'momentum', 'adam'] as const).map((opt) => (
             <button
               key={opt}
               onClick={() => setOptimizer(opt)}
               title={
                 opt === 'adam'
-                  ? 'Adaptive Moment Estimation — per-parameter adaptive LR with bias-corrected momentum.'
+                  ? 'Adaptive Moment Estimation — per-parameter adaptive learning rate with bias-corrected moments'
                   : opt === 'momentum'
-                  ? 'Polyak Momentum — velocity accumulation smooths gradient trajectory.'
-                  : 'Standard SGD — direct gradient step.'
+                  ? 'Polyak Momentum — velocity accumulation smooths gradient trajectory'
+                  : 'Standard SGD — direct gradient step'
               }
-              className={`text-[10px] font-mono px-1.5 py-0.5 rounded-[2px] border transition-colors ${
+              className={`h-7 px-2 rounded-[6px] text-[12px] font-medium transition-colors duration-150 ease-instrument ${
                 optimizer === opt
-                  ? 'bg-[#25272c] border-[#3a3b40] text-zinc-100 font-bold'
-                  : 'bg-transparent border-transparent text-zinc-400 hover:text-zinc-200'
+                  ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+                  : 'text-[#85858b] hover:text-[#ededed]'
               }`}
             >
-              {opt.toUpperCase()}
+              {optimizerLabels[opt]}
             </button>
           ))}
         </div>
 
-        {/* Web Audio Sonification Toggle */}
+        {/* Audio Sonification Toggle */}
         <button
           onClick={toggleAudio}
-          title={isAudioMuted ? 'Unmute Web Audio Sonification (Harmonic Synth)' : 'Mute Web Audio Sonification'}
-          className={`flex items-center space-x-1 px-1.5 py-1 rounded-[2px] font-mono text-xs border transition-all shrink-0 ${
+          title={isAudioMuted ? 'Unmute acoustic synthesizer' : 'Mute acoustic synthesizer'}
+          aria-label={isAudioMuted ? 'Unmute acoustic synthesizer' : 'Mute acoustic synthesizer'}
+          className={`h-8 flex items-center gap-1.5 px-2.5 rounded-[8px] text-[13px] font-medium border transition-colors duration-150 ease-instrument shrink-0 ${
             !isAudioMuted
-              ? 'bg-[#25272c] border-[#3a3b40] text-zinc-200'
-              : 'bg-[#1f2024] border-[#2a2b30] text-zinc-400 hover:text-zinc-200'
+              ? 'bg-[#232325] border-[#e5a00d]/40 text-[#ededed]'
+              : 'bg-transparent border-transparent text-[#85858b] hover:text-[#ededed] hover:bg-[#232325]'
           }`}
         >
           {!isAudioMuted ? (
-            <Volume2 className="w-3.5 h-3.5 text-zinc-200" />
+            <Volume2 className="w-4 h-4 text-[#e5a00d]" strokeWidth={1.5} />
           ) : (
-            <VolumeX className="w-3.5 h-3.5 text-zinc-500" />
+            <VolumeX className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
           )}
-          <span className="hidden sm:inline">{!isAudioMuted ? 'SYNTH ON' : 'SYNTH'}</span>
+          <span className="hidden xl:inline">{!isAudioMuted ? 'Sound on' : 'Sound'}</span>
         </button>
 
-        {/* More Actions Dropdown (Fix 2: EXPORT, IMPORT, SHARE) */}
+        {/* Help / Welcome Guide Trigger (relocated from overlapping bottom-right circle) */}
+        <button
+          onClick={handleOpenWelcome}
+          title="Quick overview"
+          aria-label="Open quick overview"
+          className="h-8 w-8 flex items-center justify-center rounded-[8px] text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] transition-colors duration-150 ease-instrument shrink-0"
+        >
+          <HelpCircle className="w-4 h-4" strokeWidth={1.5} />
+        </button>
+
+        {/* More Actions Dropdown (Export, Import, Share) */}
         <div id="more-dropdown" className="relative shrink-0">
           <button
             onClick={() => setMoreOpen((o) => !o)}
             aria-haspopup="true"
             aria-expanded={moreOpen}
-            title="More Options (Export, Import, Share)"
-            className={`flex items-center space-x-1 px-2 py-1 rounded-[2px] font-mono text-xs border transition-colors ${
+            title="Export, import, or share configuration"
+            className={`h-8 flex items-center gap-1.5 px-2.5 rounded-[8px] text-[13px] font-medium border transition-colors duration-150 ease-instrument ${
               moreOpen
-                ? 'bg-[#25272c] border-cyan-500 text-cyan-300'
-                : 'bg-[#1f2024] border-[#2a2b30] hover:border-cyan-500/70 text-zinc-300 hover:text-cyan-400'
+                ? 'bg-[#2b2b2e] border-white/[0.16] text-[#ededed]'
+                : 'bg-[#232325] border-white/[0.08] hover:bg-[#2b2b2e] text-[#ededed]'
             }`}
           >
-            <span>⋯ MORE</span>
-            <ChevronDown className={`w-3 h-3 text-zinc-400 transition-transform duration-200 ${moreOpen ? 'rotate-180 text-cyan-300' : ''}`} />
+            <MoreHorizontal className="w-4 h-4 text-[#a1a1a6]" strokeWidth={1.5} />
+            <span className="hidden sm:inline">More</span>
           </button>
 
           {moreOpen && (
-            <div className="absolute right-0 top-full mt-1.5 z-50 bg-[#1e293b] border border-slate-600 rounded-[2px] shadow-2xl min-w-[145px] flex flex-col p-1 font-mono text-xs">
+            <div className="absolute right-0 top-full mt-2 z-50 bg-[#19191b] border border-white/[0.12] rounded-[12px] shadow-[0_16px_40px_rgba(0,0,0,0.55)] min-w-[184px] flex flex-col p-1.5 text-[13px]">
               <button
                 onClick={() => {
                   exportCheckpoint();
                   setMoreOpen(false);
                 }}
-                className="px-2.5 py-1.5 text-left text-zinc-200 hover:text-white hover:bg-slate-700/80 rounded-[2px] flex items-center space-x-2 transition-colors"
+                className="h-8 px-2.5 text-left text-[#ededed] hover:bg-[#232325] rounded-[8px] flex items-center gap-2.5 transition-colors duration-150 ease-instrument"
               >
-                <span>💾</span>
-                <span>EXPORT</span>
+                <Download className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+                <span>Export checkpoint</span>
               </button>
 
               <label
-                className="px-2.5 py-1.5 text-left text-zinc-200 hover:text-white hover:bg-slate-700/80 rounded-[2px] flex items-center space-x-2 cursor-pointer transition-colors"
+                className="h-8 px-2.5 text-left text-[#ededed] hover:bg-[#232325] rounded-[8px] flex items-center gap-2.5 cursor-pointer transition-colors duration-150 ease-instrument"
               >
-                <span>📂</span>
-                <span>IMPORT</span>
+                <Upload className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+                <span>Import checkpoint</span>
                 <input
                   type="file"
                   accept=".json"
@@ -487,15 +494,21 @@ export default function TopControlBar() {
                 />
               </label>
 
+              <div className="my-1 border-t border-white/[0.08]" />
+
               <button
                 onClick={() => {
                   handleShare();
                   setMoreOpen(false);
                 }}
-                className="px-2.5 py-1.5 text-left text-zinc-200 hover:text-white hover:bg-slate-700/80 rounded-[2px] flex items-center space-x-2 transition-colors"
+                className="h-8 px-2.5 text-left text-[#ededed] hover:bg-[#232325] rounded-[8px] flex items-center gap-2.5 transition-colors duration-150 ease-instrument"
               >
-                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Share2 className="w-3.5 h-3.5 text-zinc-400" />}
-                <span>{copied ? 'COPIED!' : 'SHARE'}</span>
+                {copied ? (
+                  <Check className="w-4 h-4 text-[#4cc38a]" strokeWidth={1.5} />
+                ) : (
+                  <Share2 className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+                )}
+                <span>{copied ? 'Link copied' : 'Copy share link'}</span>
               </button>
             </div>
           )}

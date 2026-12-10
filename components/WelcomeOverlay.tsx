@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { useNetworkStore } from '@/store/useNetworkStore';
+import { Activity, Sliders, GraduationCap, X } from 'lucide-react';
 
 export function WelcomeOverlay() {
   const [show, setShow] = useState(false);
@@ -11,12 +12,29 @@ export function WelcomeOverlay() {
     if (typeof window !== 'undefined') {
       try {
         if (!localStorage.getItem('neuroscope_visited')) {
-          const t = setTimeout(() => setShow(true), 500);
+          const t = setTimeout(() => setShow(true), 450);
           return () => clearTimeout(t);
         }
       } catch (_) {}
     }
   }, []);
+
+  // Allow opening from TopControlBar help trigger
+  useEffect(() => {
+    const handleOpen = () => setShow(true);
+    window.addEventListener('neuroscope:open-welcome', handleOpen);
+    return () => window.removeEventListener('neuroscope:open-welcome', handleOpen);
+  }, []);
+
+  // Escape key dismissal
+  useEffect(() => {
+    if (!show) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') dismiss(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [show]);
 
   const dismiss = (startTour = false) => {
     if (typeof window !== 'undefined') {
@@ -30,57 +48,82 @@ export function WelcomeOverlay() {
     }
   };
 
+  if (!show) return null;
+
+  const capabilities = [
+    {
+      icon: Activity,
+      text: 'Inspect live activations, synapse weights, and backpropagation gradients at 60 FPS',
+    },
+    {
+      icon: Sliders,
+      text: 'Switch between XOR spirals, dying ReLU, vanishing gradients, and 3-class softmax presets',
+    },
+    {
+      icon: GraduationCap,
+      text: 'Step through a 5-part guided lesson with inline quizzes and interactive neuron ablation',
+    },
+  ];
+
   return (
-    <>
-      {show && (
-        <div className="fixed inset-0 z-[200] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[#1e293b] border border-cyan-500/40 rounded-lg p-6 sm:p-8 max-w-md w-full shadow-2xl font-mono text-zinc-200">
-            <h2 className="text-cyan-400 font-mono text-xl font-bold mb-2 flex items-center space-x-2">
-              <span>👋</span>
-              <span>Welcome to NeuroScope</span>
-            </h2>
-            <p className="text-slate-400 font-mono text-xs mb-5 leading-relaxed">
-              A real-time neural network visual debugger for deep learning learners.
-            </p>
-            <ul className="space-y-2.5 mb-6">
-              {[
-                '🧠 Watch neurons activate and gradients flow — live.',
-                '⚡ Run presets for XOR, Spiral, Regression, and more.',
-                '🎓 Follow the Guided Tour to learn step by step.',
-              ].map((item) => (
-                <li key={item} className="text-slate-300 font-mono text-xs flex items-center space-x-2">
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="flex gap-3">
-              <button
-                onClick={() => dismiss(true)}
-                className="flex-1 py-2 px-3 bg-cyan-600 hover:bg-cyan-500 text-white font-mono text-xs font-semibold rounded shadow transition-colors"
-              >
-                START GUIDED TOUR
-              </button>
-              <button
-                onClick={() => dismiss(false)}
-                className="flex-1 py-2 px-3 border border-slate-600 hover:border-slate-400 text-slate-300 hover:text-white font-mono text-xs rounded transition-colors"
-              >
-                EXPLORE ON MY OWN
-              </button>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="welcome-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) dismiss(false);
+      }}
+      className="fixed inset-0 z-[200] bg-black/70 flex items-center justify-center p-4"
+    >
+      <div className="bg-[#19191b] border border-white/[0.12] rounded-[16px] p-6 max-w-md w-full shadow-[0_24px_64px_rgba(0,0,0,0.65)] text-[#ededed]">
+        <div className="flex items-start justify-between gap-4 mb-4">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-[8px] bg-[#232325] border border-white/[0.08] flex items-center justify-center shrink-0">
+              <Activity className="w-4 h-4 text-[#e5a00d]" strokeWidth={1.5} />
+            </div>
+            <div>
+              <h2 id="welcome-modal-title" className="text-[16px] font-medium text-[#ededed] leading-tight">
+                NeuroScope
+              </h2>
+              <p className="text-[13px] text-[#85858b] mt-0.5">
+                Real-time neural network visual debugger
+              </p>
             </div>
           </div>
+          <button
+            onClick={() => dismiss(false)}
+            aria-label="Close overview"
+            className="w-7 h-7 flex items-center justify-center rounded-[6px] text-[#85858b] hover:text-[#ededed] hover:bg-[#232325] transition-colors duration-150 ease-instrument"
+          >
+            <X className="w-4 h-4" strokeWidth={1.5} />
+          </button>
         </div>
-      )}
 
-      {/* Always-visible ? help button */}
-      <button
-        onClick={() => setShow(true)}
-        className="fixed bottom-4 right-4 z-[199] w-9 h-9 rounded-full bg-cyan-700 hover:bg-cyan-600 text-white font-mono text-sm font-bold shadow-lg flex items-center justify-center border border-cyan-400/40 transition-transform hover:scale-105"
-        title="Open Welcome Guide"
-        aria-label="Open Welcome Guide"
-      >
-        ?
-      </button>
-    </>
+        <ul className="space-y-3 mb-6 pt-4 border-t border-white/[0.08]">
+          {capabilities.map(({ icon: Icon, text }) => (
+            <li key={text} className="flex items-start gap-3 text-[13px] text-[#a1a1a6] leading-snug">
+              <Icon className="w-4 h-4 text-[#85858b] shrink-0 mt-0.5" strokeWidth={1.5} />
+              <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => dismiss(true)}
+            className="flex-1 h-9 px-4 bg-[#ededed] hover:bg-white text-[#141415] text-[13px] font-medium rounded-[8px] transition-colors duration-150 ease-instrument active:scale-[0.98]"
+          >
+            Start guided lesson
+          </button>
+          <button
+            onClick={() => dismiss(false)}
+            className="flex-1 h-9 px-4 bg-[#232325] hover:bg-[#2b2b2e] border border-white/[0.08] text-[#ededed] text-[13px] font-medium rounded-[8px] transition-colors duration-150 ease-instrument active:scale-[0.98]"
+          >
+            Open workspace
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
 
