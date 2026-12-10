@@ -67,14 +67,16 @@ export default function ActivationGraph({
   const zeroY = mapY(0);
 
   return (
-    <div className="bg-[#111215] border border-[#2a2b30] rounded-[2px] p-2 font-mono text-[10px] select-none shadow-none">
-      <div className="flex items-center justify-between text-zinc-400 mb-1">
-        <span className="text-zinc-200 font-bold uppercase">{actInfo.name} CURVE</span>
-        <span className="text-[9px] text-zinc-500">f′(z)={derivative.toFixed(3)}</span>
+    <div className="bg-[#0f0f10] border border-white/[0.06] rounded-[8px] p-2.5 select-none">
+      <div className="flex items-center justify-between text-[11px] mb-1.5">
+        <span className="text-[#ededed] font-medium">{actInfo.name} curve</span>
+        <span className="font-mono tabular-nums text-[#85858b]">
+          f′(z) = {derivative.toFixed(3)}
+        </span>
       </div>
 
       <div className="relative mx-auto flex items-center justify-center">
-        <svg width={width} height={height} className="block overflow-hidden rounded-[2px] bg-[#18191c]">
+        <svg width={width} height={height} className="block overflow-hidden rounded-[6px] bg-[#141415]">
           {/* Grid Zero Axes */}
           {zeroY >= padding && zeroY <= height - padding && (
             <line
@@ -82,8 +84,8 @@ export default function ActivationGraph({
               y1={zeroY}
               x2={width - padding}
               y2={zeroY}
-              stroke="rgba(148, 163, 184, 0.2)"
-              strokeWidth="0.8"
+              stroke="rgba(237, 237, 237, 0.14)"
+              strokeWidth="1"
               strokeDasharray="2,2"
             />
           )}
@@ -93,8 +95,8 @@ export default function ActivationGraph({
               y1={padding}
               x2={zeroX}
               y2={height - padding}
-              stroke="rgba(148, 163, 184, 0.2)"
-              strokeWidth="0.8"
+              stroke="rgba(237, 237, 237, 0.14)"
+              strokeWidth="1"
               strokeDasharray="2,2"
             />
           )}
@@ -102,8 +104,8 @@ export default function ActivationGraph({
           {/* Activation Curve */}
           <polyline
             fill="none"
-            stroke="#3b82f6"
-            strokeWidth="1.8"
+            stroke="#5b9bd5"
+            strokeWidth="1.75"
             strokeLinecap="round"
             strokeLinejoin="round"
             points={polylineStr}
@@ -112,25 +114,29 @@ export default function ActivationGraph({
           {/* Tangent Slope Line at Current Point */}
           {derivative !== undefined && (
             <line
-              x1={curX - 14}
-              y1={curY + 14 * derivative * (plotHeight / plotWidth)}
-              x2={curX + 14}
-              y2={curY - 14 * derivative * (plotHeight / plotWidth)}
-              stroke="#ec4899"
-              strokeWidth="1.2"
+              x1={curX - 16}
+              y1={curY + 16 * derivative * (plotHeight / plotWidth)}
+              x2={curX + 16}
+              y2={curY - 16 * derivative * (plotHeight / plotWidth)}
+              stroke="#e5a00d"
+              strokeWidth="1.25"
               strokeDasharray="2,2"
-              opacity="0.85"
+              opacity="0.9"
             />
           )}
 
           {/* Current Operating Dot */}
-          <circle cx={curX} cy={curY} r="3.5" fill="#fef08a" stroke="#f59e0b" strokeWidth="1.2" />
+          <circle cx={curX} cy={curY} r="3.5" fill="#e5a00d" stroke="#141415" strokeWidth="1.25" />
         </svg>
       </div>
 
-      <div className="flex items-center justify-between text-[9px] text-zinc-400 mt-1 px-1">
-        <span>z: <strong className="text-amber-400">{currentZ.toFixed(2)}</strong></span>
-        <span>a: <strong className="text-zinc-200">{computedA.toFixed(2)}</strong></span>
+      <div className="flex items-center justify-between text-[11px] font-mono tabular-nums text-[#85858b] mt-1.5 px-0.5">
+        <span>
+          z <span className="text-[#ededed]">{currentZ.toFixed(2)}</span>
+        </span>
+        <span>
+          a <span className="text-[#ededed]">{computedA.toFixed(2)}</span>
+        </span>
       </div>
     </div>
   );

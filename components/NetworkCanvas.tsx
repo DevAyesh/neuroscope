@@ -10,16 +10,13 @@ import {
   ZoomOut,
   Maximize2,
   Activity,
-  Layers,
   Zap,
-  Skull,
-  Eye,
-  EyeOff,
   Cpu,
   Info,
   ChevronUp,
-  ChevronDown,
   X,
+  AlertTriangle,
+  Search,
 } from 'lucide-react';
 
 interface Particle {
@@ -292,16 +289,16 @@ export default function NetworkCanvas() {
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      // Clear with flat matte carbon background
-      ctx.fillStyle = '#111215';
+      // Clear with matte graphite background
+      ctx.fillStyle = '#141415';
       ctx.fillRect(0, 0, displayWidth, displayHeight);
 
-      // Subtle C++ Workstation Background Grid
+      // Subtle benchtop calibration grid
       const gridSize = 32 * transformRef.current.zoom;
       const offsetX = transformRef.current.panX % gridSize;
       const offsetY = transformRef.current.panY % gridSize;
 
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+      ctx.strokeStyle = 'rgba(237, 237, 237, 0.03)';
       ctx.lineWidth = 0.5;
       ctx.beginPath();
       for (let x = offsetX; x < displayWidth; x += gridSize) {
@@ -1347,7 +1344,7 @@ export default function NetworkCanvas() {
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#111215] select-none">
+    <div className="relative w-full h-full overflow-hidden bg-[#141415] select-none">
       {/* HTML5 Canvas */}
       <canvas
         ref={canvasRef}
@@ -1360,188 +1357,232 @@ export default function NetworkCanvas() {
         className="w-full h-full block cursor-grab active:cursor-grabbing"
       />
 
-      {/* Feature 7 Canvas Tooltip Overlay */}
+      {/* Contextual Canvas Tooltip Overlay */}
       {tooltip && (
         <div
-          className="absolute pointer-events-none z-50 bg-[#0f141f] border border-cyan-500/40
-                     text-cyan-300 text-[10px] font-mono px-2 py-1 rounded max-w-[240px]
-                     leading-snug shadow-lg shadow-black/60"
+          className="absolute pointer-events-none z-50 bg-[#19191b] border border-white/[0.14]
+                     text-[#ededed] text-[12px] font-mono tabular-nums px-2.5 py-1.5 rounded-[8px] max-w-[260px]
+                     leading-snug shadow-[0_8px_24px_rgba(0,0,0,0.5)]"
           style={{ left: tooltip.x, top: tooltip.y }}
         >
           {tooltip.text}
         </div>
       )}
 
-      {/* Floating Top-Left HUD (Hardware/Kernel Metrics) - Hidden during Guided Tour */}
+      {/* Top-Left Telemetry Readout Strip - Hidden during Guided Tour */}
       {!isTourOpen && (
-        <div className="absolute top-3 left-4 flex items-center space-x-2 text-[11px] font-mono pointer-events-none">
-          <div className="flex items-center space-x-1.5 px-2.5 py-1 bg-[#18191c] border border-[#2a2b30] rounded-[2px] text-[#e4e4e7]">
-            <Activity className="w-3.5 h-3.5 text-[#3b82f6]" />
-            <span className="text-zinc-300 font-semibold">FPS:</span>
-            <span className={fps >= 55 ? 'text-emerald-400 font-bold' : fps >= 20 ? 'text-amber-400 font-bold' : 'text-red-400 font-bold'}>
+        <div className="absolute top-3 left-4 flex items-center bg-[#19191b] border border-white/[0.08] rounded-[8px] h-8 px-3 gap-3 text-[12px] pointer-events-none">
+          <div className="flex items-center gap-1.5">
+            <Activity className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+            <span className="text-[#85858b]">FPS</span>
+            <span
+              className={`font-mono tabular-nums font-medium ${
+                fps >= 50
+                  ? 'text-[#4cc38a]'
+                  : fps >= 20
+                  ? 'text-[#e5a00d]'
+                  : 'text-[#e5484d]'
+              }`}
+            >
               {fps}
             </span>
             {fps < 10 ? (
-              <span className="ml-1 text-red-400 animate-pulse text-[10px]">🔴 LOW FPS</span>
+              <span className="ml-1 inline-flex items-center gap-1 text-[#e5484d] text-[11px] font-medium">
+                <AlertTriangle className="w-3 h-3" strokeWidth={1.75} />
+                <span>Low FPS</span>
+              </span>
             ) : fps < 20 ? (
-              <span className="ml-1 text-amber-400 text-[10px]">⚠ SLOW</span>
+              <span className="ml-1 inline-flex items-center gap-1 text-[#e5a00d] text-[11px] font-medium">
+                <AlertTriangle className="w-3 h-3" strokeWidth={1.75} />
+                <span>Slow</span>
+              </span>
             ) : null}
           </div>
 
-          <div className="flex items-center space-x-1.5 px-2.5 py-1 bg-[#18191c] border border-[#2a2b30] rounded-[2px] text-[#e4e4e7]">
-            <Cpu className="w-3.5 h-3.5 text-zinc-400" />
-            <span className="text-zinc-300 font-semibold">PARAMS:</span>
-            <span className="text-zinc-100 font-bold">
+          <div className="h-3.5 w-px bg-white/[0.08]" />
+
+          <div className="flex items-center gap-1.5">
+            <Cpu className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+            <span className="text-[#85858b]">Params</span>
+            <span className="font-mono tabular-nums text-[#ededed] font-medium">
               {engine.metrics.totalParameters.toLocaleString()}
             </span>
           </div>
 
-          <div className="flex items-center space-x-1.5 px-2.5 py-1 bg-[#18191c] border border-[#2a2b30] rounded-[2px] text-[#e4e4e7]">
-            <Zap className="w-3.5 h-3.5 text-zinc-400" />
-            <span className="text-zinc-300 font-semibold">SPEED:</span>
-            <span className="text-zinc-100 font-bold">{trainingSpeed}x</span>
+          <div className="h-3.5 w-px bg-white/[0.08]" />
+
+          <div className="flex items-center gap-1.5">
+            <Zap className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
+            <span className="text-[#85858b]">Speed</span>
+            <span className="font-mono tabular-nums text-[#ededed] font-medium">
+              {trainingSpeed}x
+            </span>
           </div>
         </div>
       )}
 
-      {/* Floating Interactive Canvas Legend (Requirement 7) */}
-      <div className="absolute bottom-11 left-4 z-20 font-mono text-[11px]">
+      {/* Floating Interactive Canvas Legend */}
+      <div className="absolute bottom-12 left-4 z-20 text-[12px]">
         {!legendOpen ? (
           <button
             onClick={() => setLegendOpen(true)}
-            title="Expand Canvas Legend"
-            className="flex items-center space-x-1.5 px-2.5 py-1 bg-[#18191c]/95 hover:bg-[#25272c] border border-[#2a2b30] text-zinc-200 hover:text-white rounded-[2px] shadow transition-colors"
+            title="Show canvas legend"
+            className="h-8 flex items-center gap-2 px-3 bg-[#19191b] hover:bg-[#232325] border border-white/[0.08] text-[#ededed] rounded-[8px] font-medium transition-colors duration-150 ease-instrument"
           >
-            <Info className="w-3.5 h-3.5 text-blue-400" />
-            <span className="font-semibold">LEGEND</span>
-            <ChevronUp className="w-3 h-3 text-zinc-400" />
+            <Info className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+            <span>Legend</span>
+            <ChevronUp className="w-3.5 h-3.5 text-[#85858b]" strokeWidth={1.5} />
           </button>
         ) : (
-          <div className="bg-[#18191c]/95 border border-[#2a2b30] rounded-[2px] p-2.5 text-zinc-200 shadow-2xl max-w-xs space-y-2 backdrop-blur-md">
-            <div className="flex items-center justify-between pb-1 border-b border-[#2a2b30]">
-              <span className="font-bold text-zinc-100 flex items-center space-x-1.5">
-                <Info className="w-3.5 h-3.5 text-blue-400" />
-                <span>CANVAS LEGEND</span>
+          <div className="bg-[#19191b] border border-white/[0.12] rounded-[12px] p-3 text-[#ededed] shadow-[0_16px_40px_rgba(0,0,0,0.55)] w-64 space-y-3">
+            <div className="flex items-center justify-between pb-2 border-b border-white/[0.08]">
+              <span className="font-medium text-[13px] flex items-center gap-2">
+                <Info className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+                <span>Canvas legend</span>
               </span>
               <button
                 onClick={() => setLegendOpen(false)}
-                className="text-zinc-400 hover:text-white p-0.5 rounded-[2px] hover:bg-[#25272c] transition-colors"
-                title="Collapse Legend"
+                className="w-6 h-6 flex items-center justify-center text-[#85858b] hover:text-[#ededed] rounded-[6px] hover:bg-[#232325] transition-colors duration-150"
+                title="Close legend"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-3.5 h-3.5" strokeWidth={1.5} />
               </button>
             </div>
 
             {/* Weights */}
-            <div className="space-y-1">
-              <div className="text-[10px] text-zinc-400 uppercase font-bold">SYNAPSE WEIGHTS</div>
-              <div className="flex items-center space-x-2">
-                <span className="w-5 h-0.5 bg-amber-400 inline-block" />
-                <span>Positive (w &gt; 0, Solid)</span>
+            <div className="space-y-1.5">
+              <div className="text-[12px] font-medium text-[#a1a1a6]">Synapse weights</div>
+              <div className="flex items-center gap-2 text-[#a1a1a6]">
+                <span className="w-5 h-0.5 bg-[#e5a00d] inline-block" />
+                <span>Positive (w &gt; 0, solid)</span>
               </div>
-              <div className="flex items-center space-x-2">
-                <span className="w-5 h-0.5 border-b-2 border-dashed border-red-500 inline-block" />
-                <span>Negative (w &lt; 0, Dashed)</span>
+              <div className="flex items-center gap-2 text-[#a1a1a6]">
+                <span className="w-5 h-0.5 border-b-2 border-dashed border-[#e5484d] inline-block" />
+                <span>Negative (w &lt; 0, dashed)</span>
               </div>
-              <div className="text-[10px] text-zinc-400">Opacity &amp; thickness scaled by |w|</div>
+              <div className="text-[11px] text-[#85858b]">Opacity and width scale with |w|</div>
             </div>
 
             {/* Neurons */}
-            <div className="space-y-1 pt-1 border-t border-[#2a2b30]/60">
-              <div className="text-[10px] text-zinc-400 uppercase font-bold">NEURON NODES</div>
-              <div className="grid grid-cols-2 gap-1.5 text-[10px]">
-                <div className="flex items-center space-x-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-blue-500 border border-blue-300 inline-block" />
-                  <span>Input/Output</span>
+            <div className="space-y-1.5 pt-2 border-t border-white/[0.08]">
+              <div className="text-[12px] font-medium text-[#a1a1a6]">Neuron states</div>
+              <div className="grid grid-cols-2 gap-2 text-[12px] text-[#a1a1a6]">
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#5b9bd5] inline-block" />
+                  <span>Input / Output</span>
                 </div>
-                <div className="flex items-center space-x-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-500 border border-amber-300 inline-block" />
+                <div className="flex items-center gap-2">
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#e5a00d] inline-block" />
                   <span>Hidden</span>
                 </div>
-                <div className="flex items-center space-x-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-amber-950/80 border border-amber-500 inline-block text-[8px] text-center leading-[8px] text-amber-400 font-bold">†</span>
+                <div className="flex items-center gap-2">
+                  <span className="w-3.5 h-3.5 rounded-full bg-[#e5a00d]/20 border border-[#e5a00d] inline-flex items-center justify-center text-[9px] text-[#e5a00d] font-mono">†</span>
                   <span>Dead ReLU</span>
                 </div>
-                <div className="flex items-center space-x-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-zinc-900 border border-red-500 inline-block text-[8px] text-center leading-[8px] text-red-400 font-bold">✕</span>
-                  <span>Killed</span>
+                <div className="flex items-center gap-2">
+                  <span className="w-3.5 h-3.5 rounded-full bg-[#141415] border border-[#e5484d] inline-flex items-center justify-center text-[9px] text-[#e5484d] font-mono">✕</span>
+                  <span>Severed</span>
                 </div>
               </div>
             </div>
 
             {/* Particles */}
-            <div className="space-y-1 pt-1 border-t border-[#2a2b30]/60">
-              <div className="text-[10px] text-zinc-400 uppercase font-bold">PARTICLE SIGNALS</div>
-              <div className="flex items-center space-x-2">
-                <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
-                <span>Forward Feed (L → R)</span>
+            <div className="space-y-1.5 pt-2 border-t border-white/[0.08]">
+              <div className="text-[12px] font-medium text-[#a1a1a6]">Signal pulses</div>
+              <div className="flex items-center gap-2 text-[#a1a1a6]">
+                <span className="w-2 h-2 rounded-full bg-[#e5a00d] inline-block" />
+                <span>Forward activation (L → R)</span>
               </div>
-              <div className="flex items-center space-x-2">
+              <div className="flex items-center gap-2 text-[#a1a1a6]">
                 <span className="w-2 h-2 rounded-full bg-pink-500 inline-block" />
-                <span>Backprop Gradient (R → L)</span>
+                <span>Backprop gradient (R → L)</span>
               </div>
             </div>
           </div>
         )}
       </div>
 
-      {/* Floating Bottom Prompt / Interaction Tips (Fix 5: Compact Icons + Wrap, Never Truncates) */}
-      <div className="absolute bottom-3 left-4 max-w-[calc(100%-8rem)] z-20 flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-1 bg-[#0f141f]/90 border border-slate-800 rounded-[2px] text-[10px] font-mono text-slate-400 shadow-md pointer-events-none">
-        <span><span className="text-cyan-400 font-semibold">🖱 Click</span> Kill / Dropout</span>
-        <span><span className="text-amber-400 font-semibold">👁 Hover</span> Formula Inspector</span>
-        <span><span className="text-purple-400 font-semibold">✋ Drag</span> Pan Canvas</span>
-        <span><span className="text-slate-300 font-semibold">🔎 Scroll</span> Zoom In/Out</span>
-        <span><span className="text-green-400 font-semibold">⌨ R</span> Reset</span>
-        <span><span className="text-green-400 font-semibold">⌨ S</span> Step</span>
-        <span><span className="text-green-400 font-semibold">⌨ Space</span> Pause/Play</span>
+      {/* Bottom Interaction Legend with Signature Keycaps */}
+      <div className="absolute bottom-3 left-4 max-w-[calc(100%-2rem)] z-20 flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-1.5 bg-[#19191b]/95 border border-white/[0.08] rounded-[8px] text-[12px] text-[#85858b] pointer-events-none">
+        <span className="inline-flex items-center gap-1.5">
+          <kbd className="keycap">Click</kbd>
+          <span>Kill / revive</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <kbd className="keycap">Hover</kbd>
+          <span>Inspect</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <kbd className="keycap">Drag</kbd>
+          <span>Pan</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <kbd className="keycap">Scroll</kbd>
+          <span>Zoom</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <kbd className="keycap">R</kbd>
+          <span>Reset</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <kbd className="keycap">S</kbd>
+          <span>Step</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <kbd className="keycap">Space</kbd>
+          <span>Play / pause</span>
+        </span>
       </div>
 
-      {/* 2D Decision Boundary Canvas in the Corner per Requirement 4.4 */}
+      {/* 2D Decision Boundary Canvas in the Corner */}
       {(currentPresetId === '2d_classifier' || engine.topology[0] === 2) && (
-        <div className="absolute bottom-10 right-4 z-20 border border-[#2a2b30] rounded-[2px]">
+        <div className="absolute bottom-12 right-4 z-20 rounded-[12px] overflow-hidden shadow-[0_12px_32px_rgba(0,0,0,0.45)]">
           <DecisionBoundary />
         </div>
       )}
 
-      {/* Floating Top-Right Viewport Camera Controls */}
-      <div className="absolute top-3 right-4 flex items-center space-x-1 bg-[#18191c] border border-[#2a2b30] rounded-[2px] p-1 font-mono">
+      {/* Top-Right Viewport Camera Controls */}
+      <div className="absolute top-3 right-4 h-8 flex items-center gap-1 bg-[#19191b] border border-white/[0.08] rounded-[8px] px-1">
         <button
           onClick={() => handleZoom(0.15)}
-          title="Zoom In"
-          className="p-1.5 hover:bg-[#222429] text-zinc-300 hover:text-white rounded-[2px] transition-colors"
+          title="Zoom in"
+          aria-label="Zoom in"
+          className="w-6 h-6 flex items-center justify-center hover:bg-[#232325] text-[#a1a1a6] hover:text-[#ededed] rounded-[6px] transition-colors duration-150"
         >
-          <ZoomIn className="w-4 h-4" />
+          <ZoomIn className="w-4 h-4" strokeWidth={1.5} />
         </button>
-        <div className="px-1.5 text-[11px] font-mono text-zinc-200 min-w-[42px] text-center font-bold">
+        <div className="px-1.5 text-[12px] font-mono tabular-nums text-[#ededed] min-w-[44px] text-center font-medium">
           {zoomDisplay}%
         </div>
         <button
           onClick={() => handleZoom(-0.15)}
-          title="Zoom Out"
-          className="p-1.5 hover:bg-[#222429] text-zinc-300 hover:text-white rounded-[2px] transition-colors"
+          title="Zoom out"
+          aria-label="Zoom out"
+          className="w-6 h-6 flex items-center justify-center hover:bg-[#232325] text-[#a1a1a6] hover:text-[#ededed] rounded-[6px] transition-colors duration-150"
         >
-          <ZoomOut className="w-4 h-4" />
+          <ZoomOut className="w-4 h-4" strokeWidth={1.5} />
         </button>
-        <div className="h-4 w-px bg-[#2a2b30]" />
+        <div className="h-4 w-px bg-white/[0.08] mx-0.5" />
         <button
           onClick={handleAutoFitClick}
-          title="Fit Network to View"
-          className="flex items-center space-x-1 px-2 py-1 bg-[#1f2024] hover:bg-[#25272c] text-zinc-200 hover:text-white rounded-[2px] transition-colors border border-[#2a2b30] text-[11px] font-semibold"
+          title="Fit network to view"
+          className="h-6 flex items-center gap-1.5 px-2 bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] rounded-[6px] transition-colors duration-150 text-[12px] font-medium"
         >
-          <Maximize2 className="w-3.5 h-3.5 text-zinc-300" />
-          <span className="hidden sm:inline">FIT TO VIEW</span>
+          <Maximize2 className="w-3.5 h-3.5 text-[#a1a1a6]" strokeWidth={1.5} />
+          <span className="hidden sm:inline">Fit view</span>
         </button>
       </div>
 
-      {/* Zoom Tip Toast (Fix 6: Dismissible after 5s or click) */}
+      {/* Dismissible Zoom Tip Toast */}
       {showZoomTip && (
-        <div
+        <button
           onClick={() => setShowZoomTip(false)}
-          className="absolute top-12 right-4 z-30 bg-[#1e293b] border border-cyan-500/40 text-cyan-300 font-mono text-[10px] px-3 py-1.5 rounded shadow-xl cursor-pointer hover:border-cyan-400 transition-colors"
+          className="absolute top-12 right-4 mt-1 z-30 bg-[#19191b] border border-white/[0.14] text-[#ededed] text-[12px] px-3 py-1.5 rounded-[8px] shadow-[0_8px_24px_rgba(0,0,0,0.45)] cursor-pointer hover:border-white/[0.24] transition-colors duration-150 flex items-center gap-2"
           title="Click to dismiss"
         >
-          🔍 Tip: Ctrl+Scroll to zoom · Fit View button to reset
-        </div>
+          <Search className="w-3.5 h-3.5 text-[#e5a00d]" strokeWidth={1.5} />
+          <span>Scroll to zoom, or click Fit view to recenter</span>
+        </button>
       )}
     </div>
   );
