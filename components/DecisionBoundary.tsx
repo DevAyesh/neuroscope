@@ -2,7 +2,7 @@
 
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { useNetworkStore } from '@/store/useNetworkStore';
-import { Grid, Trash2, RotateCcw, MousePointer, Paintbrush } from 'lucide-react';
+import { Grid, Trash2, RotateCcw, Paintbrush } from 'lucide-react';
 
 export default function DecisionBoundary() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -33,34 +33,30 @@ export default function DecisionBoundary() {
 
     const width = 140;
     const height = 140;
-    const resolution = 32; // 32x32 evaluation grid
+    const resolution = 32;
     const cellWidth = width / resolution;
     const cellHeight = height / resolution;
 
-    // Evaluate 2D grid
     for (let gx = 0; gx < resolution; gx++) {
       for (let gy = 0; gy < resolution; gy++) {
-        // Map grid coordinate to [-1.5, 1.5]
         const nx = ((gx + 0.5) / resolution) * 3.0 - 1.5;
         const ny = ((gy + 0.5) / resolution) * 3.0 - 1.5;
 
         const out = engine.predict([nx, ny]);
         if (out.length === 3) {
-          // 3-class mode: Class 0 (Red), Class 1 (Emerald), Class 2 (Cyan)
           const p0 = out[0] ?? 0;
           const p1 = out[1] ?? 0;
           const p2 = out[2] ?? 0;
           const maxP = Math.max(p0, p1, p2);
-          const alpha = Math.max(0.2, Math.min(1.0, maxP));
+          const alpha = Math.max(0.2, Math.min(0.95, maxP));
           if (p0 >= p1 && p0 >= p2) {
-            ctx.fillStyle = `rgba(239, 68, 68, ${alpha})`;
+            ctx.fillStyle = `rgba(229, 72, 77, ${alpha})`;
           } else if (p1 >= p0 && p1 >= p2) {
-            ctx.fillStyle = `rgba(16, 185, 129, ${alpha})`;
+            ctx.fillStyle = `rgba(76, 195, 138, ${alpha})`;
           } else {
-            ctx.fillStyle = `rgba(6, 182, 212, ${alpha})`;
+            ctx.fillStyle = `rgba(91, 155, 213, ${alpha})`;
           }
         } else {
-          // 2-class mode
           let prob = 0.5;
           if (out.length >= 2) {
             prob = out[1] / (out[0] + out[1] + 1e-9);
@@ -68,10 +64,10 @@ export default function DecisionBoundary() {
             prob = out[0];
           }
 
-          // Color interpolation: Cyan (Class 0: prob -> 1) vs Amber (Class 1: prob -> 0)
-          const r = Math.round(245 * (1 - prob) + 6 * prob);
-          const g = Math.round(158 * (1 - prob) + 182 * prob);
-          const b = Math.round(11 * (1 - prob) + 212 * prob);
+          // Color interpolation: Series Blue (Class 0) vs Instrument Amber (Class 1)
+          const r = Math.round(229 * (1 - prob) + 91 * prob);
+          const g = Math.round(160 * (1 - prob) + 155 * prob);
+          const b = Math.round(13 * (1 - prob) + 213 * prob);
 
           ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
         }
@@ -80,7 +76,7 @@ export default function DecisionBoundary() {
     }
 
     // Draw coordinate axes
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.strokeStyle = 'rgba(237, 237, 237, 0.22)';
     ctx.lineWidth = 0.8;
     ctx.beginPath();
     ctx.moveTo(width / 2, 0);
@@ -101,25 +97,23 @@ export default function DecisionBoundary() {
         ctx.arc(px, py, 3.0, 0, Math.PI * 2);
 
         if (sample.targets.length === 3) {
-          // 3-class samples
           const t0 = sample.targets[0] ?? 0;
           const t1 = sample.targets[1] ?? 0;
           const t2 = sample.targets[2] ?? 0;
           if (t0 >= t1 && t0 >= t2) {
-            ctx.fillStyle = '#ef4444';
-            ctx.strokeStyle = '#b91c1c';
+            ctx.fillStyle = '#e5484d';
+            ctx.strokeStyle = '#141415';
           } else if (t1 >= t0 && t1 >= t2) {
-            ctx.fillStyle = '#10b981';
-            ctx.strokeStyle = '#047857';
+            ctx.fillStyle = '#4cc38a';
+            ctx.strokeStyle = '#141415';
           } else {
-            ctx.fillStyle = '#06b6d4';
-            ctx.strokeStyle = '#0e7490';
+            ctx.fillStyle = '#5b9bd5';
+            ctx.strokeStyle = '#141415';
           }
         } else {
-          // Class 0 (Cyan) has target[1] > 0.5; Class 1 (Amber) has target[0] > 0.5
-          const isCyan = (sample.targets[1] ?? sample.targets[0]) > 0.5;
-          ctx.fillStyle = isCyan ? '#38bdf8' : '#fef08a';
-          ctx.strokeStyle = isCyan ? '#0284c7' : '#d97706';
+          const isBlue = (sample.targets[1] ?? sample.targets[0]) > 0.5;
+          ctx.fillStyle = isBlue ? '#93c5fd' : '#fde68a';
+          ctx.strokeStyle = '#141415';
         }
         ctx.lineWidth = 1.0;
         ctx.fill();
@@ -128,7 +122,6 @@ export default function DecisionBoundary() {
     }
   }, [engine, currentDataset, is2DMode, epoch]);
 
-  // Handle Point Placement by client viewport coordinates
   const handlePlaceCoord = useCallback(
     (clientX: number, clientY: number, classType: 0 | 1) => {
       const canvas = canvasRef.current;
@@ -138,11 +131,9 @@ export default function DecisionBoundary() {
       const clickX = clientX - rect.left;
       const clickY = clientY - rect.top;
 
-      // Coordinate mapping to [-1.5, 1.5]
       const nx = Math.max(-1.45, Math.min(1.45, (clickX / rect.width) * 3.0 - 1.5));
       const ny = Math.max(-1.45, Math.min(1.45, (clickY / rect.height) * 3.0 - 1.5));
 
-      // Prevent duplicate points within 0.08 units distance
       if (lastDrawnPosRef.current) {
         const dist = Math.hypot(nx - lastDrawnPosRef.current.x, ny - lastDrawnPosRef.current.y);
         if (dist < 0.08) return;
@@ -156,7 +147,6 @@ export default function DecisionBoundary() {
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     e.preventDefault();
-    // Right-Click (e.button === 2 or buttons bitmask 2) or Shift-Click -> Class 1 (Amber)
     const isAmber = e.button === 2 || (e.buttons & 2) === 2 || e.shiftKey || activeBrush === 1;
     const classToDraw: 0 | 1 = isAmber ? 1 : 0;
     drawingClassRef.current = classToDraw;
@@ -166,7 +156,6 @@ export default function DecisionBoundary() {
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
     if (!isDrawing) return;
-    // Keep class consistent across drag stroke (honoring right-click drag or active brush)
     const isAmber = (e.buttons & 2) === 2 || e.shiftKey || drawingClassRef.current === 1;
     handlePlaceCoord(e.clientX, e.clientY, isAmber ? 1 : 0);
   };
@@ -176,7 +165,6 @@ export default function DecisionBoundary() {
     lastDrawnPosRef.current = null;
   };
 
-  // Touch Support for Mobile / Tablets
   const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
     if (e.touches.length === 0) return;
     const touch = e.touches[0];
@@ -199,63 +187,63 @@ export default function DecisionBoundary() {
   if (!is2DMode) return null;
 
   return (
-    <div className="bg-[#18191c] border border-[#2a2b30] rounded-[2px] p-2 sm:p-2.5 font-mono text-xs flex flex-col justify-between select-none h-full min-h-0 overflow-hidden">
-      {/* Top Header & Actions */}
-      <div className="flex items-center justify-between mb-1.5">
-        <div className="flex items-center space-x-1.5">
-          <Grid className="w-3.5 h-3.5 text-zinc-400" />
-          <span className="text-[10px] text-zinc-200 uppercase font-semibold">
-            2D DRAWING PAD
-          </span>
+    <div className="bg-[#19191b] border border-white/[0.08] rounded-[12px] p-3 text-[12px] flex flex-col justify-between select-none h-full min-h-0 overflow-hidden gap-2">
+      {/* Header & Actions */}
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-1.5">
+          <Grid className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+          <span className="text-[13px] font-medium text-[#ededed]">2D boundary</span>
         </div>
-        <div className="flex items-center space-x-1">
+        <div className="flex items-center gap-1">
           <button
             onClick={clearCustomDataset}
-            title="Clear points (Draw from scratch)"
-            className="p-1 rounded-[2px] bg-[#1f2024] hover:bg-red-950/60 hover:text-red-300 border border-[#2a2b30] text-zinc-400 transition-colors"
+            title="Clear points"
+            aria-label="Clear custom points"
+            className="w-6 h-6 flex items-center justify-center rounded-[6px] bg-[#232325] hover:bg-[#e5484d]/20 hover:text-[#e5484d] border border-white/[0.08] text-[#85858b] transition-colors duration-150"
           >
-            <Trash2 className="w-3 h-3" />
+            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
           <button
             onClick={resetDatasetToPreset}
-            title="Reset to Spiral Dataset"
-            className="p-1 rounded-[2px] bg-[#1f2024] hover:bg-[#25272c] hover:text-white border border-[#2a2b30] text-zinc-400 transition-colors"
+            title="Reset to preset dataset"
+            aria-label="Reset dataset"
+            className="w-6 h-6 flex items-center justify-center rounded-[6px] bg-[#232325] hover:bg-[#2b2b2e] hover:text-[#ededed] border border-white/[0.08] text-[#85858b] transition-colors duration-150"
           >
-            <RotateCcw className="w-3 h-3" />
+            <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
           </button>
         </div>
       </div>
 
-      {/* Class Selector Pills (supports tap-to-switch on mobile/touch & visual confirmation) */}
-      <div className="flex items-center justify-between mb-1.5 bg-[#111215] p-1 rounded-[2px] border border-[#2a2b30]">
+      {/* Class Brush Selector */}
+      <div className="flex items-center gap-1 bg-[#141415] p-0.5 rounded-[8px] border border-white/[0.06] shrink-0">
         <button
           onClick={() => setActiveBrush(0)}
-          className={`flex-1 py-0.5 px-1.5 rounded-[2px] text-[9px] font-bold flex items-center justify-center space-x-1 transition-all ${
+          className={`flex-1 h-6 px-2 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
             activeBrush === 0
-              ? 'bg-[#25272c] text-blue-300 border border-[#3a3b40]'
-              : 'text-zinc-500 hover:text-zinc-300'
+              ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+              : 'text-[#85858b] hover:text-[#ededed]'
           }`}
-          title="Left-Click or tap to paint Class 0 (Blue)"
+          title="Left-click or tap to place Class 0"
         >
-          <span className="w-2 h-2 rounded-[2px] bg-[#38bdf8] inline-block" />
-          <span>CLASS 0</span>
+          <span className="w-2 h-2 rounded-full bg-[#5b9bd5] inline-block" />
+          <span>Class 0</span>
         </button>
         <button
           onClick={() => setActiveBrush(1)}
-          className={`flex-1 py-0.5 px-1.5 rounded-[2px] text-[9px] font-bold flex items-center justify-center space-x-1 transition-all ${
+          className={`flex-1 h-6 px-2 rounded-[6px] text-[11px] font-medium flex items-center justify-center gap-1.5 transition-colors duration-150 ${
             activeBrush === 1
-              ? 'bg-[#25272c] text-amber-300 border border-[#3a3b40]'
-              : 'text-zinc-500 hover:text-zinc-300'
+              ? 'bg-[#232325] text-[#ededed] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]'
+              : 'text-[#85858b] hover:text-[#ededed]'
           }`}
-          title="Right-Click, Shift-Click or tap to paint Class 1 (Amber)"
+          title="Right-click, Shift-click, or tap to place Class 1"
         >
-          <span className="w-2 h-2 rounded-[2px] bg-[#fef08a] inline-block" />
-          <span>CLASS 1</span>
+          <span className="w-2 h-2 rounded-full bg-[#e5a00d] inline-block" />
+          <span>Class 1</span>
         </button>
       </div>
 
-      {/* Mini Canvas */}
-      <div className="relative mx-auto border border-[#2a2b30] rounded-[2px] overflow-hidden group">
+      {/* Heatmap Canvas */}
+      <div className="relative mx-auto border border-white/[0.1] rounded-[8px] overflow-hidden group shrink-0">
         <canvas
           ref={canvasRef}
           width={140}
@@ -269,30 +257,17 @@ export default function DecisionBoundary() {
           onTouchEnd={handleTouchEnd}
           onContextMenu={(e) => e.preventDefault()}
           className="block w-[140px] h-[140px] cursor-crosshair touch-none"
-          title="Left-Click: Class 0 (Blue) | Right/Shift-Click: Class 1 (Amber)"
+          title="Left-click: Class 0 | Right-click or Shift-click: Class 1"
         />
-        {/* Sub-label overlay on hover */}
-        <div className="absolute bottom-1 right-1 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity bg-[#111215]/80 text-[8px] px-1 py-0.5 rounded-[2px] border border-[#2a2b30] text-zinc-400 flex items-center space-x-1">
-          <Paintbrush className="w-2.5 h-2.5 text-zinc-400" />
+        <div className="absolute bottom-1.5 right-1.5 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-150 bg-[#141415]/90 text-[10px] px-1.5 py-0.5 rounded-[4px] border border-white/[0.1] text-[#ededed] flex items-center gap-1">
+          <Paintbrush className="w-3 h-3 text-[#a1a1a6]" strokeWidth={1.5} />
           <span>Draw</span>
         </div>
       </div>
 
-      {/* Class legend & Drawing instructions */}
-      <div className="flex flex-col space-y-1 mt-1.5 text-[9px] text-zinc-400">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center space-x-1">
-            <span className="w-2 h-2 rounded-[2px] bg-[#38bdf8] inline-block border border-sky-600" />
-            <span className="text-blue-300 font-semibold">Left: C0 (Blue)</span>
-          </span>
-          <span className="flex items-center space-x-1">
-            <span className="w-2 h-2 rounded-[2px] bg-[#fef08a] inline-block border border-amber-600" />
-            <span className="text-amber-300 font-semibold">Right/Shift: C1 (Amber)</span>
-          </span>
-        </div>
-        <div className="text-[8px] text-zinc-500 text-center truncate">
-          {currentDataset.length} Points • Boundary warps in real time
-        </div>
+      {/* Footer Info */}
+      <div className="text-[11px] font-mono tabular-nums text-[#85858b] text-center truncate shrink-0">
+        {currentDataset.length} points · Left C0 · Right C1
       </div>
     </div>
   );

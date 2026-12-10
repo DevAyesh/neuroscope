@@ -2,18 +2,15 @@
 
 import React, { useState, useMemo } from 'react';
 import { useNetworkStore } from '@/store/useNetworkStore';
-import { BarChart3, AlertTriangle, CheckCircle2, Layers } from 'lucide-react';
-import { formatLoss } from '@/lib/nn-engine';
+import { BarChart3, AlertTriangle, CheckCircle2 } from 'lucide-react';
 
 export default function LayerHistograms() {
-  const { engine, epoch, step, topology, setSelectedNeuron } = useNetworkStore();
+  const { engine, epoch, step, setSelectedNeuron } = useNetworkStore();
   const [selectedLayerIndex, setSelectedLayerIndex] = useState(1);
 
-  // Keep selected layer index valid when topology changes
   const numLayers = engine.layers.length;
   const safeLayerIndex = Math.min(Math.max(1, selectedLayerIndex), Math.max(1, numLayers - 1));
   const currentLayer = engine.layers[safeLayerIndex];
-  const isOutputLayer = safeLayerIndex === numLayers - 1;
 
   // 1. Compute weight distribution from incoming synapses
   const { weightBins, weightStats } = useMemo(() => {
@@ -38,7 +35,6 @@ export default function LayerHistograms() {
     const maxAbs = Math.max(0.01, Math.max(Math.abs(min), Math.abs(max)));
     const meanAbs = weights.reduce((acc, w) => acc + Math.abs(w), 0) / weights.length;
 
-    // 12 symmetric bins from -maxAbs to +maxAbs
     const binCount = 12;
     const binWidth = (2 * maxAbs) / binCount;
     const bins = Array.from({ length: binCount }, (_, i) => ({
@@ -58,7 +54,7 @@ export default function LayerHistograms() {
     };
   }, [engine, safeLayerIndex, epoch, step]);
 
-  // 2. Compute gradient distribution and detect dead ReLU neurons (zero gradients)
+  // 2. Compute gradient distribution and detect dead ReLU neurons
   const { gradBins, deadCount, totalNeurons, neuronsSummary } = useMemo(() => {
     if (!currentLayer) {
       return { gradBins: [], deadCount: 0, totalNeurons: 0, neuronsSummary: [] };
@@ -82,17 +78,15 @@ export default function LayerHistograms() {
       };
     });
 
-    // Compute histogram bins for gradients
     const absGrads = grads.map((g) => Math.abs(g));
     const maxAbsGrad = Math.max(0.001, ...absGrads);
 
-    // 8 bins: Bin 0 is specifically for Zero/Dead Gradients (|gradZ| < 1e-6)
     const activeBinCount = 7;
     const binWidth = maxAbsGrad / activeBinCount;
 
     const bins = [
       {
-        label: '0 (DEAD)',
+        label: '0',
         isZeroBin: true,
         count: dead,
         tooltip: `${dead} dead / zero-gradient neuron(s)`,
@@ -108,7 +102,7 @@ export default function LayerHistograms() {
           label: `${start.toFixed(2)}`,
           isZeroBin: false,
           count,
-          tooltip: `${count} neuron(s) in range [${start.toFixed(3)}, ${end.toFixed(3)}]`,
+          tooltip: `${count} neuron(s) in [${start.toFixed(3)}, ${end.toFixed(3)}]`,
         };
       }),
     ];
@@ -125,35 +119,33 @@ export default function LayerHistograms() {
   const maxGradCount = Math.max(1, ...gradBins.map((b) => b.count));
 
   return (
-    <div className="bg-[#18191c] border border-[#2a2b30] rounded-[2px] p-2.5 font-mono text-xs flex flex-col h-full justify-between overflow-hidden select-none">
-      {/* Header with Layer Switcher Tabs */}
-      <div className="flex items-center justify-between pb-1.5 border-b border-[#2a2b30] flex-wrap gap-1">
-        <div className="flex items-center space-x-1.5">
-          <BarChart3 className="w-3.5 h-3.5 text-zinc-300" />
-          <span className="text-[10px] text-zinc-200 uppercase font-bold tracking-wider">
-            LAYER HISTOGRAMS
+    <div className="bg-[#19191b] border border-white/[0.08] rounded-[12px] p-3 flex flex-col h-full justify-between overflow-hidden select-none gap-2">
+      {/* Header with Layer Selector */}
+      <div className="flex items-center justify-between gap-2 flex-wrap shrink-0">
+        <div className="flex items-center gap-2">
+          <BarChart3 className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+          <span className="text-[13px] font-medium text-[#ededed]">
+            Layer distributions
           </span>
-          <span className="text-[9px] text-zinc-500 hidden sm:inline">• WEIGHTS & ∇z</span>
         </div>
 
-        {/* Layer Selector Tabs */}
-        <div className="flex items-center space-x-1">
+        <div className="flex items-center gap-1 overflow-x-auto">
           {engine.layers.slice(1).map((layer) => {
             const idx = layer.layerIndex;
             const isSelected = idx === safeLayerIndex;
             const isOut = idx === numLayers - 1;
-            const title = isOut ? `OUT [${layer.size}]` : `H${idx} [${layer.size}]`;
+            const title = isOut ? `Out · ${layer.size}` : `H${idx} · ${layer.size}`;
 
             return (
               <button
                 key={idx}
                 onClick={() => setSelectedLayerIndex(idx)}
-                className={`px-1.5 py-0.5 rounded-[2px] text-[10px] font-bold border transition-colors ${
+                className={`h-6 px-2 rounded-[6px] text-[11px] font-mono tabular-nums border transition-colors duration-150 shrink-0 ${
                   isSelected
-                    ? 'bg-[#25272c] border-blue-500/80 text-blue-300'
-                    : 'bg-[#1f2024] border-[#2a2b30] text-zinc-400 hover:text-zinc-200'
+                    ? 'bg-[#232325] border-[#e5a00d]/50 text-[#ededed] font-medium'
+                    : 'bg-transparent border-white/[0.06] text-[#85858b] hover:text-[#ededed]'
                 }`}
-                title={`Inspect Layer ${idx} (${layer.size} neurons, activation: ${layer.activation.toUpperCase()})`}
+                title={`Layer ${idx} (${layer.size} neurons, ${layer.activation})`}
               >
                 {title}
               </button>
@@ -162,67 +154,64 @@ export default function LayerHistograms() {
         </div>
       </div>
 
-      {/* Dead ReLU Alert Banner (Requirement 15) */}
-      <div className="my-1">
+      {/* Layer Health Status Strip */}
+      <div className="shrink-0">
         {deadCount > 0 ? (
-          <div className="flex items-center justify-between px-2 py-0.5 bg-red-950/40 border border-red-500/50 rounded-[2px] text-[10px] text-red-300">
-            <span className="flex items-center space-x-1 font-bold">
-              <AlertTriangle className="w-3 h-3 text-red-400 shrink-0" />
-              <span>
-                {deadCount} DEAD RELU NEURON{deadCount > 1 ? 'S' : ''} DETECTED
+          <div className="flex items-center justify-between px-2.5 py-1.5 bg-[#e5484d]/10 border border-[#e5484d]/30 rounded-[8px] text-[12px] text-[#e5484d]">
+            <span className="flex items-center gap-1.5 font-medium">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
+              <span className="font-mono tabular-nums">
+                {deadCount} dead ReLU neuron{deadCount > 1 ? 's' : ''}
               </span>
             </span>
-            <span className="text-[9px] text-red-400/80">
-              Zero gradient (f&apos;(z) = 0). Switch to Leaky ReLU to revive.
+            <span className="text-[11px] text-[#a1a1a6] hidden sm:inline">
+              Switch to Leaky ReLU to revive
             </span>
           </div>
         ) : (
-          <div className="flex items-center justify-between px-2 py-0.5 bg-[#111215] border border-[#2a2b30] rounded-[2px] text-[10px] text-emerald-400">
-            <span className="flex items-center space-x-1">
-              <CheckCircle2 className="w-3 h-3 text-emerald-400 shrink-0" />
-              <span className="text-zinc-300">All neurons active</span>
+          <div className="flex items-center justify-between px-2.5 py-1 bg-[#141415] border border-white/[0.06] rounded-[8px] text-[12px]">
+            <span className="flex items-center gap-1.5 text-[#a1a1a6]">
+              <CheckCircle2 className="w-3.5 h-3.5 text-[#4cc38a] shrink-0" strokeWidth={1.5} />
+              <span>All neurons active</span>
             </span>
-            <span className="text-[9px] text-zinc-500 font-mono">
-              ACT: {currentLayer?.activation.toUpperCase()}
+            <span className="text-[11px] font-mono text-[#85858b]">
+              {currentLayer?.activation}
             </span>
           </div>
         )}
       </div>
 
       {/* Two Histograms: Weights & Gradients */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-2 flex-1 min-h-0 my-1">
+      <div className="grid grid-cols-2 gap-2 flex-1 min-h-0">
         {/* 1. Weight Histogram */}
-        <div className="bg-[#111215] border border-[#2a2b30] rounded-[2px] p-2 flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between text-[10px] pb-1 border-b border-[#2a2b30]/60">
-            <span className="text-zinc-300 font-bold">WEIGHTS (w)</span>
-            <span className="text-zinc-500 text-[9px]" suppressHydrationWarning>
-              {weightStats.count} Synapses | avg |w|: {weightStats.meanAbs.toFixed(3)}
+        <div className="bg-[#0f0f10] border border-white/[0.06] rounded-[8px] p-2.5 flex flex-col justify-between overflow-hidden">
+          <div className="flex items-center justify-between text-[11px] gap-1">
+            <span className="text-[#ededed] font-medium">Weights</span>
+            <span className="text-[#85858b] font-mono tabular-nums truncate" suppressHydrationWarning>
+              avg |w| {weightStats.meanAbs.toFixed(2)}
             </span>
           </div>
 
-          {/* Bar Chart */}
-          <div className="flex items-end justify-between h-16 pt-2 pb-1 gap-0.5">
+          <div className="flex items-end justify-between flex-1 min-h-[56px] pt-2 pb-1 gap-0.5">
             {weightBins.map((bin, i) => {
               const heightPct = Math.round((bin.count / maxWeightCount) * 100);
-              const isNegative = bin.end <= 0;
+              const isPositive = bin.end > 0;
               return (
                 <div
                   key={i}
                   className="flex-1 flex flex-col items-center h-full justify-end group relative"
                 >
-                  {/* Tooltip */}
                   <div className="absolute bottom-full mb-1 hidden group-hover:flex flex-col items-center z-50 pointer-events-none">
-                    <div className="bg-[#1f2024] border border-[#3a3b40] text-zinc-200 text-[9px] px-1.5 py-0.5 rounded shadow-lg whitespace-nowrap">
+                    <div className="bg-[#19191b] border border-white/[0.14] text-[#ededed] text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-[6px] shadow-[0_8px_16px_rgba(0,0,0,0.5)] whitespace-nowrap">
                       [{bin.start.toFixed(2)}, {bin.end.toFixed(2)}]: {bin.count}
                     </div>
                   </div>
-                  {/* Bar */}
                   <div
                     style={{ height: `${Math.max(4, heightPct)}%` }}
-                    className={`w-full rounded-t-[1px] transition-all ${
-                      isNegative
-                        ? 'bg-amber-500/80 hover:bg-amber-400'
-                        : 'bg-sky-500/80 hover:bg-sky-400'
+                    className={`w-full rounded-t-[2px] transition-colors duration-150 ${
+                      isPositive
+                        ? 'bg-[#e5a00d]/80 hover:bg-[#e5a00d]'
+                        : 'bg-[#a1a1a6]/45 hover:bg-[#a1a1a6]/75'
                     }`}
                   />
                 </div>
@@ -230,24 +219,23 @@ export default function LayerHistograms() {
             })}
           </div>
 
-          <div className="flex justify-between text-[8px] text-zinc-500 font-mono">
+          <div className="flex justify-between text-[10px] text-[#85858b] font-mono tabular-nums">
             <span>{weightStats.min.toFixed(2)}</span>
             <span>0</span>
             <span>+{weightStats.max.toFixed(2)}</span>
           </div>
         </div>
 
-        {/* 2. Gradient Histogram (|dL/dz|) */}
-        <div className="bg-[#111215] border border-[#2a2b30] rounded-[2px] p-2 flex flex-col justify-between overflow-hidden">
-          <div className="flex items-center justify-between text-[10px] pb-1 border-b border-[#2a2b30]/60">
-            <span className="text-zinc-300 font-bold">GRADIENTS (|∂L/∂z|)</span>
-            <span className="text-zinc-500 text-[9px]">
-              {totalNeurons} Neurons | {deadCount} Zero/Dead
+        {/* 2. Gradient Histogram */}
+        <div className="bg-[#0f0f10] border border-white/[0.06] rounded-[8px] p-2.5 flex flex-col justify-between overflow-hidden">
+          <div className="flex items-center justify-between text-[11px] gap-1">
+            <span className="text-[#ededed] font-medium">Gradients |∂L/∂z|</span>
+            <span className="text-[#85858b] font-mono tabular-nums truncate">
+              {totalNeurons} nodes
             </span>
           </div>
 
-          {/* Bar Chart */}
-          <div className="flex items-end justify-between h-16 pt-2 pb-1 gap-1">
+          <div className="flex items-end justify-between flex-1 min-h-[56px] pt-2 pb-1 gap-1">
             {gradBins.map((bin, i) => {
               const heightPct = Math.round((bin.count / maxGradCount) * 100);
               const isDeadBar = bin.isZeroBin;
@@ -257,21 +245,19 @@ export default function LayerHistograms() {
                   key={i}
                   className="flex-1 flex flex-col items-center h-full justify-end group relative"
                 >
-                  {/* Tooltip */}
                   <div className="absolute bottom-full mb-1 hidden group-hover:flex flex-col items-center z-50 pointer-events-none">
-                    <div className="bg-[#1f2024] border border-[#3a3b40] text-zinc-200 text-[9px] px-1.5 py-0.5 rounded shadow-lg whitespace-nowrap font-bold">
+                    <div className="bg-[#19191b] border border-white/[0.14] text-[#ededed] text-[11px] font-mono tabular-nums px-2 py-0.5 rounded-[6px] shadow-[0_8px_16px_rgba(0,0,0,0.5)] whitespace-nowrap">
                       {bin.tooltip}
                     </div>
                   </div>
-                  {/* Bar: Red for zero/dead gradients per Phase 4 item 15 */}
                   <div
                     style={{ height: `${Math.max(4, heightPct)}%` }}
-                    className={`w-full rounded-t-[1px] transition-all ${
+                    className={`w-full rounded-t-[2px] transition-colors duration-150 ${
                       isDeadBar
                         ? bin.count > 0
-                          ? 'bg-red-500 hover:bg-red-400 animate-pulse'
-                          : 'bg-zinc-800'
-                        : 'bg-purple-500/80 hover:bg-purple-400'
+                          ? 'bg-[#e5484d] hover:bg-[#e5484d]/90'
+                          : 'bg-white/[0.08]'
+                        : 'bg-[#5b9bd5]/75 hover:bg-[#5b9bd5]'
                     }`}
                   />
                 </div>
@@ -279,33 +265,33 @@ export default function LayerHistograms() {
             })}
           </div>
 
-          <div className="flex justify-between text-[8px] font-mono">
-            <span className="text-red-400 font-bold">0 (DEAD)</span>
-            <span className="text-zinc-500">LOW</span>
-            <span className="text-purple-400">HIGH</span>
+          <div className="flex justify-between text-[10px] font-mono">
+            <span className={deadCount > 0 ? 'text-[#e5484d]' : 'text-[#85858b]'}>0 (dead)</span>
+            <span className="text-[#85858b]">Low</span>
+            <span className="text-[#a1a1a6]">High</span>
           </div>
         </div>
       </div>
 
-      {/* Per-Neuron Quick Status Strip */}
-      <div className="mt-1 pt-1.5 border-t border-[#2a2b30]/60 flex items-center gap-1 overflow-x-auto text-[9px] scrollbar-thin">
-        <span className="text-zinc-500 text-[8px] uppercase font-bold shrink-0">NODES:</span>
+      {/* Per-Neuron Quick Inspect Strip */}
+      <div className="pt-2 border-t border-white/[0.06] flex items-center gap-1 overflow-x-auto text-[11px] font-mono tabular-nums shrink-0">
+        <span className="text-[#85858b] font-sans text-[11px] mr-1 shrink-0">Nodes</span>
         {neuronsSummary.slice(0, 16).map((n) => (
           <button
             key={n.id}
             onClick={() => setSelectedNeuron(n.neuron)}
-            className={`px-1 py-0.2 rounded-[2px] border shrink-0 transition-colors ${
+            className={`h-5 px-1.5 rounded-[4px] border shrink-0 transition-colors duration-150 ${
               n.isDead
-                ? 'bg-red-950/60 border-red-500 text-red-300 font-bold'
-                : 'bg-[#1f2024] border-[#2a2b30] text-zinc-300 hover:border-zinc-500'
+                ? 'bg-[#e5a00d]/15 border-[#e5a00d]/50 text-[#e5a00d]'
+                : 'bg-[#141415] border-white/[0.08] text-[#a1a1a6] hover:text-[#ededed] hover:border-white/[0.16]'
             }`}
-            title={`Neuron ${n.id} | gradZ: ${n.gradZ.toFixed(4)} | Click to inspect`}
+            title={`Neuron ${n.id} | gradZ: ${n.gradZ.toFixed(4)}`}
           >
             {n.isDead ? `†N${n.index}` : `N${n.index}`}
           </button>
         ))}
         {neuronsSummary.length > 16 && (
-          <span className="text-zinc-500 text-[8px]">+{neuronsSummary.length - 16} more</span>
+          <span className="text-[#85858b] pl-1 shrink-0">+{neuronsSummary.length - 16}</span>
         )}
       </div>
     </div>

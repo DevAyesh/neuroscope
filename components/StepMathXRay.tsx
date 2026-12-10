@@ -5,12 +5,8 @@ import { useNetworkStore } from '@/store/useNetworkStore';
 import ActivationGraph from './ActivationGraph';
 import {
   Calculator,
-  ArrowRight,
   ChevronRight,
   ChevronLeft,
-  Activity,
-  Layers,
-  Sparkles,
 } from 'lucide-react';
 
 export default function StepMathXRay() {
@@ -33,24 +29,24 @@ export default function StepMathXRay() {
   const actName = layer?.activation || 'relu';
 
   return (
-    <div className="bg-[#18191c] border border-[#2a2b30] rounded-[2px] p-2.5 font-mono text-xs flex flex-col justify-between h-full overflow-hidden">
+    <div className="bg-[#19191b] border border-white/[0.08] rounded-[12px] p-3 text-[12px] flex flex-col justify-between h-full overflow-hidden gap-2">
       {/* Header */}
-      <div className="flex items-center justify-between mb-1.5 pb-1 border-b border-[#2a2b30] shrink-0">
-        <div className="flex items-center space-x-1.5">
-          <Calculator className="w-3.5 h-3.5 text-zinc-400" />
-          <span className="text-[10px] text-zinc-200 uppercase font-semibold">
-            MATH X-RAY STEP ENGINE
+      <div className="flex items-center justify-between gap-2 shrink-0">
+        <div className="flex items-center gap-2">
+          <Calculator className="w-4 h-4 text-[#85858b]" strokeWidth={1.5} />
+          <span className="text-[13px] font-medium text-[#ededed]">
+            Math step trace
           </span>
         </div>
-        <div className="flex items-center space-x-1">
+        <div className="flex items-center gap-1">
           {stepMathTraces.map((t, idx) => (
             <button
               key={idx}
               onClick={() => setMathPhase(idx)}
-              className={`w-4 h-4 rounded-[2px] text-[9px] font-bold flex items-center justify-center transition-colors border ${
+              className={`w-6 h-6 rounded-[6px] text-[11px] font-mono tabular-nums flex items-center justify-center transition-colors duration-150 border ${
                 stepMathIndex === idx
-                  ? 'bg-[#25272c] border-[#3a3b40] text-zinc-100'
-                  : 'bg-[#111215] border-[#2a2b30] text-zinc-400 hover:text-white'
+                  ? 'bg-[#232325] border-[#e5a00d]/50 text-[#ededed] font-medium'
+                  : 'bg-[#141415] border-white/[0.06] text-[#85858b] hover:text-[#ededed]'
               }`}
               title={t.phaseName}
             >
@@ -61,86 +57,84 @@ export default function StepMathXRay() {
       </div>
 
       {/* Main Content Card */}
-      <div className="space-y-2 bg-[#111215] border border-[#2a2b30] rounded-[2px] p-2 overflow-y-auto flex-1">
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-bold text-zinc-100">
+      <div className="space-y-2.5 bg-[#0f0f10] border border-white/[0.06] rounded-[8px] p-2.5 overflow-y-auto flex-1">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[13px] font-medium text-[#ededed]">
             {currentTrace.phaseName}
           </span>
-          <span className="text-[9px] px-1.5 py-0.5 rounded-[2px] bg-[#1f2024] border border-[#2a2b30] text-zinc-300">
-            Phase {stepMathIndex + 1}/5
+          <span className="text-[11px] font-mono tabular-nums text-[#85858b] shrink-0">
+            {stepMathIndex + 1} / 5
           </span>
         </div>
 
-        <p className="text-[10px] text-zinc-400 leading-relaxed">
+        <p className="text-[12px] text-[#a1a1a6] leading-relaxed">
           {currentTrace.explanation}
         </p>
 
-        {/* Live Mathematical Formula Card */}
-        <div className="p-1.5 bg-[#18191c] border border-[#2a2b30] rounded-[2px] font-mono text-[11px] text-zinc-200 overflow-x-auto whitespace-nowrap">
+        {/* Mathematical Formula Block */}
+        <div className="p-2 bg-[#141415] border border-white/[0.06] rounded-[6px] font-mono tabular-nums text-[11px] text-[#ededed] overflow-x-auto whitespace-nowrap">
           <code>{currentTrace.formula}</code>
         </div>
 
         {/* Phase 3: Activation Function Graph */}
         {stepMathIndex === 2 && (
-          <div className="pt-1">
-            <ActivationGraph
-              activation={actName}
-              currentZ={currentTrace.zValue}
-              currentA={currentTrace.aValue}
-              width={180}
-              height={70}
-            />
-          </div>
+          <ActivationGraph
+            activation={actName}
+            currentZ={currentTrace.zValue}
+            currentA={currentTrace.aValue}
+            width={220}
+            height={70}
+          />
         )}
 
-        {/* Value Badges */}
-        <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+        {/* Value Readouts */}
+        <div className="grid grid-cols-2 gap-1.5 text-[11px] font-mono tabular-nums">
           {currentTrace.zValue !== undefined && (
-            <div className="p-1 bg-[#1f2024] rounded-[2px] border border-[#2a2b30] flex justify-between">
-              <span className="text-zinc-400">z (pre-act):</span>
-              <span className="text-amber-400 font-bold">{currentTrace.zValue.toFixed(4)}</span>
+            <div className="px-2 py-1.5 bg-[#141415] rounded-[6px] border border-white/[0.06] flex justify-between">
+              <span className="text-[#85858b]">z</span>
+              <span className="text-[#e5a00d] font-medium">{currentTrace.zValue.toFixed(4)}</span>
             </div>
           )}
 
           {currentTrace.aValue !== undefined && (
-            <div className="p-1 bg-[#1f2024] rounded-[2px] border border-[#2a2b30] flex justify-between">
-              <span className="text-zinc-400">a (post-act):</span>
-              <span className="text-blue-400 font-bold">{currentTrace.aValue.toFixed(4)}</span>
+            <div className="px-2 py-1.5 bg-[#141415] rounded-[6px] border border-white/[0.06] flex justify-between">
+              <span className="text-[#85858b]">a</span>
+              <span className="text-[#ededed] font-medium">{currentTrace.aValue.toFixed(4)}</span>
             </div>
           )}
 
           {currentTrace.lossValue !== undefined && (
-            <div className="p-1 bg-[#1f2024] rounded-[2px] border border-[#2a2b30] flex justify-between">
-              <span className="text-zinc-400">Loss (MSE):</span>
-              <span className="text-red-400 font-bold">{currentTrace.lossValue.toFixed(6)}</span>
+            <div className="px-2 py-1.5 bg-[#141415] rounded-[6px] border border-white/[0.06] flex justify-between">
+              <span className="text-[#85858b]">Loss</span>
+              <span className="text-[#e5484d] font-medium">{currentTrace.lossValue.toFixed(6)}</span>
             </div>
           )}
 
           {currentTrace.gradZ !== undefined && (
-            <div className="p-1 bg-[#1f2024] rounded-[2px] border border-[#2a2b30] flex justify-between">
-              <span className="text-zinc-400">δ (∂L/∂z):</span>
-              <span className="text-emerald-400 font-bold">{currentTrace.gradZ.toFixed(6)}</span>
+            <div className="px-2 py-1.5 bg-[#141415] rounded-[6px] border border-white/[0.06] flex justify-between">
+              <span className="text-[#85858b]">δ</span>
+              <span className="text-[#4cc38a] font-medium">{currentTrace.gradZ.toFixed(6)}</span>
             </div>
           )}
         </div>
       </div>
 
-      {/* Navigation Buttons */}
-      <div className="mt-1.5 grid grid-cols-2 gap-1.5 shrink-0">
+      {/* Step Controls */}
+      <div className="grid grid-cols-2 gap-2 shrink-0">
         <button
           onClick={prevMathStep}
-          className="flex items-center justify-center space-x-1 py-1 bg-[#1f2024] hover:bg-[#25272c] text-zinc-300 hover:text-white font-semibold rounded-[2px] text-xs transition-all border border-[#2a2b30]"
+          className="h-8 flex items-center justify-center gap-1 bg-[#232325] hover:bg-[#2b2b2e] text-[#ededed] font-medium rounded-[8px] text-[12px] transition-colors duration-150 border border-white/[0.08]"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
-          <span>PREV STEP</span>
+          <ChevronLeft className="w-3.5 h-3.5 text-[#a1a1a6]" strokeWidth={1.5} />
+          <span>Previous</span>
         </button>
 
         <button
           onClick={nextMathStep}
-          className="flex items-center justify-center space-x-1 py-1 bg-[#25272c] hover:bg-[#2e3036] text-zinc-100 font-bold rounded-[2px] text-xs transition-all border border-[#3a3b40]"
+          className="h-8 flex items-center justify-center gap-1 bg-[#ededed] hover:bg-white text-[#141415] font-medium rounded-[8px] text-[12px] transition-colors duration-150"
         >
-          <span>NEXT STEP</span>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <span>Next step</span>
+          <ChevronRight className="w-3.5 h-3.5" strokeWidth={1.5} />
         </button>
       </div>
     </div>
